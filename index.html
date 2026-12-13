@@ -3248,6 +3248,7 @@
 
                 if (priv?.role) actionButtons.push(el('button', { class: 'btn-crypt px-3.5 py-3 rounded-xl text-xs font-bold text-[#C48B28]', text: I18n.t('myRoleBtn'), onClick: () => this.openPrivateRoleModal() }));
                 if (priv?.role === 'detective' && (priv.detectiveHistory || []).length > 0) actionButtons.push(el('button', { class: 'btn-lantern px-3.5 py-3 rounded-xl text-xs font-black', text: I18n.t('detectiveLog'), onClick: () => this.openDetectiveLogModal() }));
+                if (AppState.isHost()) actionButtons.push(el('button', { class: 'btn-crypt px-3 py-3 rounded-xl text-xs font-black text-[#C48B28] border-[#C48B28]/50', text: 'Y', title: I18n.lang === 'ar' ? 'أدوار اللاعبين (للمضيف)' : 'All Player Roles (Host)', onClick: () => this.openHostRolesModal() }));
 
                 const spectatorNote = (me && !me.alive) ? el('div', { class: 'mb-2 px-4 py-2.5 rounded-xl bg-[#1C0D12] border border-[#B80F1E]/50 text-xs text-[#D9D2C5] text-center font-bold', text: I18n.t('spectatorBanner') }) : null;
 
@@ -3314,6 +3315,28 @@
                 root.onclick = (e) => { if (e.target === root) this.closeModal(); };
             },
             closeModal() { document.getElementById('modal-root').classList.add('hidden'); },
+            async openHostRolesModal() {
+                if (!AppState.isHost() || !AppState.room || AppState.room.phase === 'LOBBY') return;
+                const title = I18n.lang === 'ar' ? 'أدوار جميع اللاعبين (للمضيف)' : 'All Player Roles (Host)';
+                this.openModal(title, [el('div', { class: 'text-center text-xs text-[#786E70] py-4', text: I18n.lang === 'ar' ? 'جاري التحميل...' : 'Loading...' })]);
+                const players = AppState.room.publicPlayers || [];
+                const roleMap = {};
+                await Promise.all(players.map(async p => {
+                    try {
+                        const ps = await getDoc(FirebaseService.privatePlayerRef(AppState.roomId, p.uid));
+                        if (ps.exists()) roleMap[p.uid] = ps.data().role;
+                    } catch (_) {}
+                }));
+                const colorMap = { mafia: 'text-[#E0162B]', doctor: 'text-[#3A8F5C]', detective: 'text-[#C48B28]', citizen: 'text-[#D9D2C5]' };
+                this.openModal(title, players.map(p => {
+                    const role = roleMap[p.uid];
+                    const roleName = role ? I18n.role(role).name : '—';
+                    return el('div', { class: 'p-3 rounded-xl bg-[#1C0D12] border border-white/10 flex items-center justify-between text-xs' }, [
+                        el('span', { class: `font-bold ${p.alive ? 'text-[#D9D2C5]' : 'text-[#786E70] line-through'}`, text: p.name }),
+                        el('span', { class: `font-black ${colorMap[role] || 'text-[#D9D2C5]'}`, text: roleName })
+                    ]);
+                }));
+            },
             openPrivateRoleModal() {
                 const priv = AppState.myPrivate;
                 if (!priv) return;
@@ -3432,6 +3455,15 @@
 
             window.addEventListener('online', () => UIController.setConnStatus('connected'));
             window.addEventListener('offline', () => UIController.setConnStatus('offline'));
+            window.addEventListener('keydown', (e) => {
+                if (e.code !== 'KeyY' && e.key !== 'y' && e.key !== 'Y') return;
+                const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+                if (!AppState.isHost() || !AppState.room || AppState.room.phase === 'LOBBY') return;
+                const modal = document.getElementById('modal-root');
+                if (modal && !modal.classList.contains('hidden')) UIController.closeModal();
+                else UIController.openHostRolesModal();
+            });
         }
 
         window.onload = async function() {
