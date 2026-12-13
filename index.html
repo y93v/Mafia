@@ -711,7 +711,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection, getDocs, runTransaction, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection, getDocs, runTransaction, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         /* =========================================================
            MODULE 1: HORROR SVG ART ENGINE (12 AVATARS + 4 ROLE CARDS)
@@ -1934,7 +1934,7 @@
 
         const AppState = {
             roomId: null, room: null, myPrivate: null, privateActions: {},
-            selectedTarget: null, roleCardFlipped: false, lastPhaseKey: '', tickTimer: null,
+            selectedTarget: null, roleCardFlipped: false, lastPhaseKey: '', tickTimer: null, _advancingKey: null,
 
             isHost() { return this.room && FirebaseService.user && this.room.hostUid === FirebaseService.user.uid; },
             me() { return this.room?.publicPlayers?.find(p => p.uid === FirebaseService.user?.uid) || null; },
@@ -1945,14 +1945,16 @@
                 let code = '';
                 for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
                 const now = Date.now();
+                const uid = FirebaseService.user.uid;
                 await setDoc(FirebaseService.roomRef(code), {
-                    roomId: code, matchId: 'm_' + now, hostUid: FirebaseService.user.uid,
+                    roomId: code, matchId: 'm_' + now, hostUid: uid,
                     phase: 'LOBBY', round: 1, preset: 'classic',
                     publicSettings: { ...PRESETS.classic },
                     publicPlayers: [{
-                        uid: FirebaseService.user.uid, name: playerName.slice(0, 18), avatarId: Prefs.avatarId,
-                        seat: 1, isBot: false, alive: true, ready: false, lastSeen: now, revealedRole: null
+                        uid, name: playerName.slice(0, 18), avatarId: Prefs.avatarId,
+                        seat: 1, isBot: false, alive: true, ready: false, revealedRole: null
                     }],
+                    presence: { [uid]: serverTimestamp() },
                     publicEvents: [], phaseEndsAt: null, morningAnnouncement: null,
                     eliminatedThisPhase: null, publicVotes: {}, accusedUid: null, verdictVotes: {}, revote: false, winner: null, startedAt: null, resolvedKeys: {}, createdAt: now
                 });
@@ -1965,21 +1967,31 @@
                 if (!FirebaseService.user) return;
                 const code = roomId.trim().toUpperCase();
                 const ref = FirebaseService.roomRef(code);
-                const snap = await getDoc(ref);
-                if (!snap.exists()) { UIController.toast(I18n.lang === 'ar' ? 'الغرفة غير موجودة' : 'Room not found', 'error'); return; }
-                const data = snap.data();
                 const uid = FirebaseService.user.uid;
-                if (!data.publicPlayers.find(p => p.uid === uid)) {
-                    if (data.phase !== 'LOBBY') { UIController.toast(I18n.lang === 'ar' ? 'اللعبة بدأت بالفعل' : 'Match already started', 'error'); return; }
-                    if (data.publicPlayers.length >= 12) { UIController.toast(I18n.lang === 'ar' ? 'الغرفة ممتلئة' : 'Room is full', 'error'); return; }
-                    const nextSeat = Math.max(0, ...data.publicPlayers.map(p => p.seat)) + 1;
-                    await updateDoc(ref, {
-                        publicPlayers: [...data.publicPlayers, {
+                const status = await runTransaction(FirebaseService.db, async (tx) => {
+                    const snap = await tx.get(ref);
+                    if (!snap.exists()) return 'NOT_FOUND';
+                    const data = snap.data();
+                    const players = Array.isArray(data.publicPlayers) ? data.publicPlayers : [];
+                    if (players.find(p => p.uid === uid)) {
+                        tx.update(ref, { [`presence.${uid}`]: serverTimestamp() });
+                        return 'OK';
+                    }
+                    if (data.phase !== 'LOBBY') return 'STARTED';
+                    if (players.length >= 12) return 'FULL';
+                    const nextSeat = Math.max(0, ...players.map(p => p.seat || 0)) + 1;
+                    tx.update(ref, {
+                        publicPlayers: [...players, {
                             uid, name: playerName.slice(0, 18), avatarId: Prefs.avatarId,
-                            seat: nextSeat, isBot: false, alive: true, ready: false, lastSeen: Date.now(), revealedRole: null
-                        }]
+                            seat: nextSeat, isBot: false, alive: true, ready: false, revealedRole: null
+                        }],
+                        [`presence.${uid}`]: serverTimestamp()
                     });
-                }
+                    return 'OK';
+                });
+                if (status === 'NOT_FOUND') { UIController.toast(I18n.lang === 'ar' ? 'الغرفة غير موجودة' : 'Room not found', 'error'); return; }
+                if (status === 'STARTED') { UIController.toast(I18n.lang === 'ar' ? 'اللعبة بدأت بالفعل' : 'Match already started', 'error'); return; }
+                if (status === 'FULL') { UIController.toast(I18n.lang === 'ar' ? 'الغرفة ممتلئة' : 'Room is full', 'error'); return; }
                 Prefs.playerName = playerName; Prefs.lastRoomId = code; FirebaseService.saveUserPrefs();
                 this.subscribeRoom(code);
             },
@@ -1994,7 +2006,7 @@
                 lv.classList.remove('hidden'); lv.classList.add('flex');
 
                 FirebaseService.roomUnsub = onSnapshot(FirebaseService.roomRef(this.roomId), (snap) => {
-                    if (!snap.exists()) { this.leaveRoom(); return; }
+                    if (!snap.exists()) { this.leaveRoom(false); return; }
                     this.room = snap.data();
                     this.onRoomUpdate();
                 }, () => UIController.setConnStatus('reconnecting'));
@@ -2018,22 +2030,50 @@
                     }
                 }, () => {});
 
+                this.heartbeat();
                 FirebaseService.presenceTimer = setInterval(() => this.heartbeat(), 15000);
                 this.tickTimer = setInterval(() => this.onTick(), 500);
             },
 
             async heartbeat() {
-                if (!this.room || !FirebaseService.user || !navigator.onLine) return;
+                if (!this.roomId || !FirebaseService.user || !navigator.onLine) return;
                 const uid = FirebaseService.user.uid;
-                const now = Date.now();
-                const updated = this.room.publicPlayers.map(p => p.uid === uid ? { ...p, lastSeen: now } : p);
-                const hostP = updated.find(p => p.uid === this.room.hostUid);
-                let newHost = this.room.hostUid;
-                if (hostP && !hostP.isBot && (now - (hostP.lastSeen || now)) > 45000) {
-                    const active = updated.filter(p => !p.isBot && (now - (p.lastSeen || 0)) < 30000);
-                    if (active.length > 0 && active[0].uid === uid) newHost = uid;
-                }
-                try { await updateDoc(FirebaseService.roomRef(this.roomId), { publicPlayers: updated, hostUid: newHost }); } catch (_) {}
+                const ref = FirebaseService.roomRef(this.roomId);
+                try {
+                    await updateDoc(ref, { [`presence.${uid}`]: serverTimestamp() });
+                } catch (_) { return; }
+
+                if (!this.room || this.room.hostUid === uid) return;
+                const pres = this.room.presence || {};
+                const myMs = pres[uid]?.toMillis ? pres[uid].toMillis() : null;
+                const hostExists = (this.room.publicPlayers || []).some(p => p.uid === this.room.hostUid && !p.isBot);
+                const hostMs = pres[this.room.hostUid]?.toMillis ? pres[this.room.hostUid].toMillis() : null;
+                const hostTimedOut = !hostExists || (myMs !== null && hostMs !== null && (myMs - hostMs) > 60000);
+                if (!hostTimedOut) return;
+
+                try {
+                    await runTransaction(FirebaseService.db, async (tx) => {
+                        const snap = await tx.get(ref);
+                        if (!snap.exists()) return;
+                        const d = snap.data();
+                        if (d.hostUid === uid) return;
+                        const pMap = d.presence || {};
+                        const curMyMs = pMap[uid]?.toMillis ? pMap[uid].toMillis() : null;
+                        const curHostExists = (d.publicPlayers || []).some(p => p.uid === d.hostUid && !p.isBot);
+                        const curHostMs = pMap[d.hostUid]?.toMillis ? pMap[d.hostUid].toMillis() : null;
+                        const stillTimedOut = !curHostExists || (curMyMs !== null && curHostMs !== null && (curMyMs - curHostMs) > 60000);
+                        if (!stillTimedOut) return;
+
+                        const active = (d.publicPlayers || []).filter(p => {
+                            if (p.isBot) return false;
+                            const pMs = pMap[p.uid]?.toMillis ? pMap[p.uid].toMillis() : null;
+                            return curMyMs !== null && pMs !== null && (curMyMs - pMs) < 35000;
+                        });
+                        if (active.length > 0 && active[0].uid === uid) {
+                            tx.update(ref, { hostUid: uid });
+                        }
+                    });
+                } catch (_) {}
             },
 
             cleanupListeners() {
@@ -2044,15 +2084,43 @@
                 if (this.tickTimer) { clearInterval(this.tickTimer); this.tickTimer = null; }
             },
 
-            leaveRoom() {
+            async leaveRoom(notifyServer = true) {
+                const oldRoomId = this.roomId;
+                const oldPhase = this.room?.phase;
+                const uid = FirebaseService.user?.uid;
                 this.cleanupListeners();
                 Eyelids.set(false);
                 document.body.classList.remove('mode-day');
-                this.roomId = null; this.room = null; this.myPrivate = null; this.selectedTarget = null;
+                this.roomId = null; this.room = null; this.myPrivate = null; this.selectedTarget = null; this._advancingKey = null;
                 Prefs.lastRoomId = null; FirebaseService.saveUserPrefs();
                 document.getElementById('btn-room-code').classList.add('hidden');
                 document.getElementById('btn-leave').classList.add('hidden');
                 UIController.renderCurrent();
+
+                if (notifyServer && oldRoomId && uid && oldPhase === 'LOBBY') {
+                    const ref = FirebaseService.roomRef(oldRoomId);
+                    try {
+                        await runTransaction(FirebaseService.db, async (tx) => {
+                            const snap = await tx.get(ref);
+                            if (!snap.exists()) return;
+                            const d = snap.data();
+                            if (d.phase !== 'LOBBY') return;
+                            const remaining = (d.publicPlayers || []).filter(p => p.uid !== uid);
+                            let nextHost = d.hostUid;
+                            if (d.hostUid === uid) {
+                                const pMap = d.presence || {};
+                                const curMyMs = pMap[uid]?.toMillis ? pMap[uid].toMillis() : null;
+                                const activeHuman = remaining.find(p => {
+                                    if (p.isBot) return false;
+                                    const pMs = pMap[p.uid]?.toMillis ? pMap[p.uid].toMillis() : null;
+                                    return curMyMs !== null && pMs !== null && (curMyMs - pMs) < 35000;
+                                });
+                                nextHost = (activeHuman || remaining.find(p => !p.isBot))?.uid || d.hostUid;
+                            }
+                            tx.update(ref, { publicPlayers: remaining, hostUid: nextHost });
+                        });
+                    } catch (_) {}
+                }
             },
 
             async updateSettings(patch, preset = 'custom') {
@@ -2060,27 +2128,44 @@
                 await updateDoc(FirebaseService.roomRef(this.roomId), { preset, publicSettings: { ...this.room.publicSettings, ...patch } });
             },
             async addBot() {
-                if (!this.isHost() || this.room.publicPlayers.length >= 12) return;
-                const names = I18n.lang === 'ar' ? BOT_NAMES_AR : BOT_NAMES_EN;
-                const usedNames = new Set(this.room.publicPlayers.map(p => p.name));
-                const usedAvs = new Set(this.room.publicPlayers.map(p => p.avatarId));
-                const pickName = names.find(n => !usedNames.has(n)) || `Bot ${this.room.publicPlayers.length + 1}`;
-                const pickAv = (HORROR_AVATARS.find(a => !usedAvs.has(a.id)) || HORROR_AVATARS[this.room.publicPlayers.length % HORROR_AVATARS.length]).id;
-                const nextSeat = Math.max(0, ...this.room.publicPlayers.map(p => p.seat)) + 1;
-                await updateDoc(FirebaseService.roomRef(this.roomId), {
-                    publicPlayers: [...this.room.publicPlayers, {
-                        uid: 'bot_' + Date.now() + '_' + Math.floor(Math.random() * 999),
-                        name: pickName, avatarId: pickAv, seat: nextSeat, isBot: true, alive: true, ready: true, lastSeen: Date.now(), revealedRole: null
-                    }]
+                if (!this.isHost() || !this.roomId) return;
+                const ref = FirebaseService.roomRef(this.roomId);
+                const added = await runTransaction(FirebaseService.db, async (tx) => {
+                    const snap = await tx.get(ref);
+                    if (!snap.exists()) return false;
+                    const d = snap.data();
+                    if (d.hostUid !== FirebaseService.user?.uid || d.phase !== 'LOBBY') return false;
+                    const players = d.publicPlayers || [];
+                    if (players.length >= 12) return false;
+                    const names = I18n.lang === 'ar' ? BOT_NAMES_AR : BOT_NAMES_EN;
+                    const usedNames = new Set(players.map(p => p.name));
+                    const usedAvs = new Set(players.map(p => p.avatarId));
+                    const pickName = names.find(n => !usedNames.has(n)) || `Bot ${players.length + 1}`;
+                    const pickAv = (HORROR_AVATARS.find(a => !usedAvs.has(a.id)) || HORROR_AVATARS[players.length % HORROR_AVATARS.length]).id;
+                    const nextSeat = Math.max(0, ...players.map(p => p.seat || 0)) + 1;
+                    tx.update(ref, {
+                        publicPlayers: [...players, {
+                            uid: 'bot_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+                            name: pickName, avatarId: pickAv, seat: nextSeat, isBot: true, alive: true, ready: true, revealedRole: null
+                        }]
+                    });
+                    return true;
                 });
-                AudioEngine.doorCreak();
+                if (added) AudioEngine.doorCreak();
             },
             async removePlayer(uid) {
-                if (!this.isHost() || uid === FirebaseService.user.uid) return;
-                await updateDoc(FirebaseService.roomRef(this.roomId), { publicPlayers: this.room.publicPlayers.filter(p => p.uid !== uid) });
+                if (!this.isHost() || uid === FirebaseService.user?.uid || !this.roomId) return;
+                const ref = FirebaseService.roomRef(this.roomId);
+                await runTransaction(FirebaseService.db, async (tx) => {
+                    const snap = await tx.get(ref);
+                    if (!snap.exists()) return;
+                    const d = snap.data();
+                    if (d.hostUid !== FirebaseService.user?.uid) return;
+                    tx.update(ref, { publicPlayers: (d.publicPlayers || []).filter(p => p.uid !== uid) });
+                });
             },
             async transferHost(uid) {
-                if (!this.isHost() || uid === FirebaseService.user.uid) return;
+                if (!this.isHost() || uid === FirebaseService.user?.uid) return;
                 await updateDoc(FirebaseService.roomRef(this.roomId), { hostUid: uid });
             },
 
@@ -2116,15 +2201,21 @@
             },
 
             async markReady() {
-                if (!this.room || !FirebaseService.user) return;
+                if (!this.roomId || !FirebaseService.user) return;
                 const uid = FirebaseService.user.uid;
-                await updateDoc(FirebaseService.roomRef(this.roomId), {
-                    publicPlayers: this.room.publicPlayers.map(p => p.uid === uid ? { ...p, ready: true } : p)
+                const ref = FirebaseService.roomRef(this.roomId);
+                await runTransaction(FirebaseService.db, async (tx) => {
+                    const snap = await tx.get(ref);
+                    if (!snap.exists()) return;
+                    const d = snap.data();
+                    tx.update(ref, {
+                        publicPlayers: (d.publicPlayers || []).map(p => p.uid === uid ? { ...p, ready: true } : p)
+                    });
                 });
             },
 
             async startNightPhase() {
-                if (!this.isHost()) return;
+                if (!this.isHost() || this.room?.phase !== 'ROLE_REVEAL') return;
                 await updateDoc(FirebaseService.roomRef(this.roomId), { phase: 'NIGHT_START', phaseEndsAt: Date.now() + 3500 });
             },
 
@@ -2196,7 +2287,9 @@
                 const { matchId, round, phase } = this.room;
                 const revTag = this.room.revote ? '_revote' : '';
                 const idempKey = `${matchId}_${round}_${phase}${revTag}`;
+                if (this._advancingKey === idempKey) return;
                 if (this.room.resolvedKeys && this.room.resolvedKeys[idempKey]) return;
+                this._advancingKey = idempKey;
 
                 const ref = FirebaseService.roomRef(this.roomId);
                 try {
@@ -2208,8 +2301,8 @@
                         tx.update(ref, { [`resolvedKeys.${idempKey}`]: true });
                         return true;
                     });
-                    if (!claimed) return;
-                } catch (_) { return; }
+                    if (!claimed) { this._advancingKey = null; return; }
+                } catch (_) { this._advancingKey = null; return; }
 
                 const s = this.room.publicSettings;
                 const nightMs = (s.nightDuration || 20) * 1000;
@@ -2500,8 +2593,8 @@
 
             onRoomUpdate() {
                 if (!this.room) return;
-                const { phase, round } = this.room;
-                const phaseKey = `${phase}_${round}_${this.room.revote ? 'r' : 'n'}`;
+                const { matchId, phase, round } = this.room;
+                const phaseKey = `${matchId || ''}_${phase}_${round}_${this.room.revote ? 'r' : 'n'}`;
                 const isNew = phaseKey !== this.lastPhaseKey;
                 if (isNew) { this.lastPhaseKey = phaseKey; this.selectedTarget = null; this.roleCardFlipped = false; }
 
