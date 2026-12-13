@@ -1,0 +1,3273 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#050406">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>مافيا — القرية الملعونة | MAFIA +18</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='22' r='19' fill='%231C0D12' stroke='%23B80F1E' stroke-width='2.5'/%3E%3Cpath d='M12 21 Q22 10 32 21 Q22 30 12 21 Z' fill='%23E0162B'/%3E%3Cellipse cx='22' cy='21' rx='2.8' ry='6.5' fill='%23050406'/%3E%3C/svg%3E">
+
+    <!-- Google Fonts: Cairo, Tajawal, Creepster, Nosifer -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Creepster&family=Nosifer&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        /* =========================================================
+           1. HORROR DESIGN SYSTEM — MAFIA: THE CURSED VILLAGE (+18)
+        ========================================================= */
+        :root {
+            --bg-abyss: #050406;
+            --bg-dried-blood: #110A0D;
+            --surface-charred: #1C0D12;
+            --surface-glass: rgba(17, 10, 13, 0.82);
+            --surface-solid: #0E070A;
+
+            --blood-fresh: #B80F1E;
+            --blood-bright: #E0162B;
+            --toxic-green: #3A8F5C;
+            --lantern-amber: #C48B28;
+            --pale-bone: #D9D2C5;
+            --corpse-ash: #786E70;
+
+            --border-scratch: rgba(184, 15, 30, 0.28);
+            --border-bone: rgba(217, 210, 197, 0.12);
+            --vignette-color: rgba(120, 5, 15, 0.25);
+
+            --ease-horror: cubic-bezier(0.22, 1, 0.36, 1);
+            --font-ar: 'Tajawal', 'Cairo', sans-serif;
+            --font-horror-en: 'Creepster', cursive;
+            --font-drip-en: 'Nosifer', cursive;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            scrollbar-width: thin;
+            scrollbar-color: #8C0A16 #050406;
+        }
+
+        /* Custom Horror Scrollbar (Chrome, Edge, Safari) */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #050406;
+            border-inline-start: 1px solid rgba(184, 15, 30, 0.14);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #B80F1E 0%, #5E060E 100%);
+            border-radius: 9999px;
+            border: 1px solid #050406;
+            box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.7);
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, #E0162B 0%, #8C0A16 100%);
+            box-shadow: 0 0 10px rgba(224, 22, 43, 0.65);
+        }
+        ::-webkit-scrollbar-corner {
+            background: #050406;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100dvh;
+            background-color: var(--bg-abyss);
+            color: var(--pale-bone);
+            font-family: var(--font-ar);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .font-creep { font-family: var(--font-horror-en); letter-spacing: 0.08em; }
+        .font-drip { font-family: var(--font-drip-en); }
+
+        /* Haunted Village Backdrop & Canvas */
+        #village-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 18%, #29090F 0%, #100609 45%, #050406 100%);
+            transition: filter 1.6s ease;
+        }
+        body.mode-day #village-backdrop {
+            filter: hue-rotate(-10deg) brightness(1.18) saturate(0.75);
+        }
+
+        #spores-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Drifting Fog Layers */
+        .fog-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            opacity: 0.24;
+            background:
+                radial-gradient(ellipse 65% 35% at 20% 85%, rgba(120, 110, 112, 0.32), transparent 70%),
+                radial-gradient(ellipse 75% 40% at 80% 90%, rgba(184, 15, 30, 0.16), transparent 75%);
+            animation: fogDrift 26s ease-in-out infinite alternate;
+        }
+        @keyframes fogDrift {
+            0% { transform: translateX(-4%) scale(1.04); opacity: 0.20; }
+            100% { transform: translateX(4%) scale(1.10); opacity: 0.34; }
+        }
+
+        /* Lightning Flash Overlay */
+        #lightning-flash {
+            position: fixed;
+            inset: 0;
+            z-index: 55;
+            background: rgba(235, 225, 225, 0.85);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.12s ease;
+        }
+        #lightning-flash.flash {
+            animation: lightningStrike 0.55s ease-out forwards;
+        }
+        @keyframes lightningStrike {
+            0% { opacity: 0.85; }
+            18% { opacity: 0.1; }
+            34% { opacity: 0.65; }
+            100% { opacity: 0; }
+        }
+
+        /* Film Grain + Suffocating Vignette */
+        .film-grain {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 3;
+            opacity: 0.055;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+        #vignette-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 25;
+            pointer-events: none;
+            box-shadow: inset 0 0 150px 38px var(--vignette-color), inset 0 0 60px 10px rgba(0,0,0,0.92);
+            transition: box-shadow 1.1s var(--ease-horror);
+        }
+
+        /* Horror Panels & Tactile Buttons */
+        .horror-panel {
+            background: var(--surface-glass);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--border-scratch);
+            box-shadow: 0 22px 55px -18px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(224, 22, 43, 0.12);
+        }
+        .horror-panel-solid {
+            background: var(--surface-solid);
+            border: 1px solid var(--border-scratch);
+            box-shadow: 0 28px 65px -15px rgba(0, 0, 0, 0.98);
+        }
+
+        .btn-blood {
+            background: linear-gradient(180deg, #D91427 0%, #8C0A16 100%);
+            color: #F4EFE6;
+            border: 1px solid rgba(255, 110, 120, 0.28);
+            box-shadow: 0 6px 0 #4B040A, 0 12px 26px -6px rgba(184, 15, 30, 0.65);
+            transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.15s ease;
+            min-height: 46px;
+        }
+        .btn-blood:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+        .btn-blood:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #4B040A; }
+        .btn-blood:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+
+        .btn-lantern {
+            background: linear-gradient(180deg, #D49A35 0%, #8E5F14 100%);
+            color: #090607;
+            border: 1px solid rgba(255, 224, 150, 0.35);
+            box-shadow: 0 5px 0 #4A3007, 0 10px 24px -6px rgba(196, 139, 40, 0.45);
+            transition: transform 0.14s ease, box-shadow 0.14s ease;
+            min-height: 44px;
+        }
+        .btn-lantern:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+        .btn-lantern:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #4A3007; }
+
+        .btn-crypt {
+            background: rgba(28, 13, 18, 0.82);
+            color: var(--pale-bone);
+            border: 1px solid rgba(217, 210, 197, 0.16);
+            box-shadow: 0 4px 0 #070405;
+            transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+            min-height: 44px;
+        }
+        .btn-crypt:hover:not(:disabled) { background: rgba(45, 18, 25, 0.92); border-color: rgba(224, 22, 43, 0.48); }
+        .btn-crypt:active:not(:disabled) { transform: translateY(2px); }
+
+        /* Glitch / Flicker Horror Title */
+        @keyframes horrorFlicker {
+            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; text-shadow: 0 0 18px rgba(224, 22, 43, 0.65); }
+            20%, 24%, 55% { opacity: 0.68; text-shadow: -2px 0 #E0162B, 2px 0 #3A8F5C; }
+        }
+        .horror-flicker { animation: horrorFlicker 6.5s infinite; }
+
+        /* Character Micro-Animations */
+        @keyframes charTwitch {
+            0%, 92%, 100% { transform: translate(0, 0) rotate(0deg); }
+            94% { transform: translate(-1.5px, 0.5px) rotate(-1.2deg); }
+            96% { transform: translate(1.5px, -0.5px) rotate(1.2deg); }
+            98% { transform: translate(-1px, 0) rotate(0deg); }
+        }
+        .char-alive:hover .avatar-svg { animation: charTwitch 1.2s ease-in-out infinite; }
+
+        /* =========================================================
+           2. TERRIFYING EYELIDS & SLEEP OVERLAY
+        ========================================================= */
+        #app-shell {
+            position: relative;
+            z-index: 10;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            transition: filter 0.85s var(--ease-horror), transform 0.85s var(--ease-horror);
+        }
+
+        body.eyes-closed #app-shell {
+            filter: blur(18px) brightness(0.14);
+            transform: scale(0.975);
+            pointer-events: none;
+            user-select: none;
+        }
+
+        #eyelids-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            pointer-events: none;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        body.eyes-closed #eyelids-layer { pointer-events: auto; }
+
+        .eyelid {
+            width: 100%;
+            height: 56dvh;
+            transition: transform 1.2s cubic-bezier(0.65, 0, 0.35, 1);
+            will-change: transform;
+        }
+        .eyelid-top {
+            transform: translateY(-108%);
+            border-bottom-left-radius: 50% 20%;
+            border-bottom-right-radius: 50% 20%;
+            box-shadow: 0 32px 75px 28px rgba(0, 0, 0, 0.99);
+            background: linear-gradient(180deg, #000000 0%, #050204 75%, #160509 100%);
+        }
+        .eyelid-bottom {
+            transform: translateY(108%);
+            border-top-left-radius: 50% 20%;
+            border-top-right-radius: 50% 20%;
+            box-shadow: 0 -32px 75px 28px rgba(0, 0, 0, 0.99);
+            background: linear-gradient(0deg, #000000 0%, #050204 75%, #160509 100%);
+        }
+
+        body.eyes-closed .eyelid-top { transform: translateY(4%); }
+        body.eyes-closed .eyelid-bottom { transform: translateY(-4%); }
+
+        @keyframes suddenWakeTop {
+            0% { transform: translateY(4%); }
+            25% { transform: translateY(-78%); }
+            42% { transform: translateY(-30%); }
+            100% { transform: translateY(-108%); }
+        }
+        @keyframes suddenWakeBottom {
+            0% { transform: translateY(-4%); }
+            25% { transform: translateY(78%); }
+            42% { transform: translateY(30%); }
+            100% { transform: translateY(108%); }
+        }
+        body.eyes-waking .eyelid-top { animation: suddenWakeTop 1.25s var(--ease-horror) forwards; }
+        body.eyes-waking .eyelid-bottom { animation: suddenWakeBottom 1.25s var(--ease-horror) forwards; }
+
+        #sleep-hud {
+            position: fixed;
+            inset: 0;
+            z-index: 65;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s ease 0.2s;
+        }
+        body.eyes-closed #sleep-hud { opacity: 1; pointer-events: auto; }
+
+        /* Blinking Red Eyes in the Dark */
+        @keyframes redEyesBlink {
+            0%, 100% { opacity: 0; transform: scaleY(0.1); }
+            15%, 42% { opacity: 0.88; transform: scaleY(1); }
+            46% { opacity: 0.1; transform: scaleY(0.1); }
+            52%, 70% { opacity: 0.95; transform: scaleY(1); }
+            85% { opacity: 0; transform: scaleY(0.1); }
+        }
+        .watching-eyes { animation: redEyesBlink 5.4s ease-in-out infinite; }
+
+        @keyframes heartPulse {
+            0%, 100% { transform: scale(1); opacity: 0.65; }
+            16% { transform: scale(1.12); opacity: 1; }
+            32% { transform: scale(1); opacity: 0.7; }
+            48% { transform: scale(1.07); opacity: 0.92; }
+        }
+        .heart-pulse { animation: heartPulse 1.7s ease-in-out infinite; }
+
+        /* =========================================================
+           3. RITUAL CURSED GAME TABLE
+        ========================================================= */
+        .table-stage {
+            position: relative;
+            width: 100%;
+            max-width: 860px;
+            margin: 0 auto;
+        }
+
+        @media (min-width: 720px) {
+            .table-ring-container {
+                position: relative;
+                width: 100%;
+                height: 525px;
+            }
+            .ritual-table-surface {
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                width: 64%;
+                height: 60%;
+                border-radius: 9999px;
+                background: radial-gradient(ellipse at center, #240D13 0%, #12070A 64%, #070305 100%);
+                border: 2px solid rgba(184, 15, 30, 0.42);
+                box-shadow:
+                    0 34px 85px rgba(0, 0, 0, 0.96),
+                    0 0 65px rgba(184, 15, 30, 0.18),
+                    inset 0 0 70px rgba(0, 0, 0, 0.92);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                padding: 1.5rem 2.2rem;
+                text-align: center;
+            }
+            .seat-node {
+                position: absolute;
+                transform: translate(-50%, -50%);
+                width: 118px;
+            }
+        }
+
+        @media (max-width: 719px) {
+            .table-ring-container {
+                display: flex;
+                flex-direction: column;
+                gap: 0.85rem;
+            }
+            .ritual-table-surface {
+                width: 100%;
+                border-radius: 1.25rem;
+                background: radial-gradient(ellipse at top, #240D13 0%, #0D0608 100%);
+                border: 1.5px solid rgba(184, 15, 30, 0.42);
+                box-shadow: 0 0 40px rgba(184, 15, 30, 0.18);
+                padding: 1rem 1.2rem;
+                text-align: center;
+            }
+            .seats-mobile-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.6rem;
+            }
+            .seat-node {
+                position: relative !important;
+                left: auto !important;
+                top: auto !important;
+                transform: none !important;
+                width: 100% !important;
+            }
+        }
+
+        .seat-card {
+            background: rgba(17, 10, 13, 0.92);
+            border: 1px solid rgba(217, 210, 197, 0.14);
+            border-radius: 1rem;
+            padding: 0.55rem 0.45rem;
+            transition: transform 0.2s var(--ease-horror), border-color 0.2s ease, box-shadow 0.2s ease;
+            cursor: default;
+            position: relative;
+        }
+        .seat-card.selectable { cursor: pointer; }
+        .seat-card.selectable:hover {
+            border-color: var(--blood-bright);
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 10px 25px -8px rgba(224, 22, 43, 0.5);
+        }
+        .seat-card.selected {
+            border-color: var(--blood-bright);
+            box-shadow: 0 0 0 2px rgba(224, 22, 43, 0.65), 0 0 28px rgba(224, 22, 43, 0.45);
+            background: rgba(184, 15, 30, 0.24);
+        }
+        .seat-card.selected-doctor {
+            border-color: var(--toxic-green);
+            box-shadow: 0 0 0 2px rgba(58, 143, 92, 0.65), 0 0 24px rgba(58, 143, 92, 0.4);
+            background: rgba(58, 143, 92, 0.2);
+        }
+        .seat-card.selected-detective {
+            border-color: var(--lantern-amber);
+            box-shadow: 0 0 0 2px rgba(196, 139, 40, 0.65), 0 0 24px rgba(196, 139, 40, 0.4);
+            background: rgba(196, 139, 40, 0.2);
+        }
+        .seat-card.eliminated {
+            opacity: 0.55;
+            filter: grayscale(0.9) contrast(1.1);
+            background: rgba(12, 8, 10, 0.8);
+            border-color: rgba(184, 15, 30, 0.25);
+        }
+
+        /* 3D Collectible Horror Role Card */
+        .perspective-1200 { perspective: 1200px; }
+        .role-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.7s var(--ease-horror);
+            transform-style: preserve-3d;
+        }
+        .role-card-inner.flipped { transform: rotateY(180deg); }
+        .role-card-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 1.5rem;
+        }
+        .role-card-back { transform: rotateY(180deg); }
+
+        /* Subtle Fade Up */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-up { animation: fadeUp 0.45s var(--ease-horror) forwards; }
+
+        /* Animated Horror Equalizer & Pulsing Audio CTA */
+        @keyframes eqBounce {
+            0%, 100% { height: 4px; }
+            50% { height: 14px; }
+        }
+        .eq-bar {
+            width: 3px;
+            border-radius: 2px;
+            background: #E0162B;
+            animation: eqBounce 0.75s ease-in-out infinite;
+        }
+        .eq-bar:nth-child(2) { animation-delay: 0.18s; }
+        .eq-bar:nth-child(3) { animation-delay: 0.36s; }
+        @keyframes bloodPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(184, 15, 30, 0.55); }
+            50% { box-shadow: 0 0 18px 4px rgba(224, 22, 43, 0.75); }
+        }
+        .btn-horror-audio-pulse {
+            animation: bloodPulse 2s infinite;
+            background: linear-gradient(180deg, #B80F1E 0%, #7A0B14 100%);
+            border-color: rgba(224, 22, 43, 0.75);
+        }
+
+        /* =========================================================
+           4. DAWN CRIME SCENE & IRON CAGE DEFENSE EFFECTS
+        ========================================================= */
+        #crime-scene-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 72;
+            background: radial-gradient(circle at center, rgba(95, 6, 14, 0.88) 0%, rgba(5, 4, 6, 0.97) 75%);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.45s ease;
+        }
+        #crime-scene-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        @keyframes crimeSlam {
+            0% { transform: scale(1.22) rotate(-2deg); opacity: 0; }
+            45% { transform: scale(0.97) rotate(0.8deg); opacity: 1; }
+            70% { transform: scale(1.02) rotate(-0.4deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        #crime-scene-overlay.active .crime-card {
+            animation: crimeSlam 0.65s var(--ease-horror) forwards;
+        }
+        @keyframes bloodSplatterIn {
+            0% { transform: scale(0.2) rotate(-18deg); opacity: 0; }
+            60% { transform: scale(1.12) rotate(4deg); opacity: 0.95; }
+            100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
+        }
+        .blood-splatter-anim {
+            animation: bloodSplatterIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+        }
+
+        /* Iron Cage & Red Spotlight for Accused Player */
+        @keyframes redSpotlightPulse {
+            0%, 100% { box-shadow: 0 0 22px 4px rgba(224, 22, 43, 0.55), inset 0 0 20px rgba(224, 22, 43, 0.35); }
+            50% { box-shadow: 0 0 42px 10px rgba(224, 22, 43, 0.9), inset 0 0 32px rgba(224, 22, 43, 0.65); }
+        }
+        .seat-card.accused-cage {
+            border-color: #E0162B !important;
+            background: rgba(120, 8, 18, 0.42) !important;
+            animation: redSpotlightPulse 1.6s ease-in-out infinite;
+            overflow: hidden;
+        }
+        .seat-card.accused-cage::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent 0px,
+                transparent 14px,
+                rgba(10, 6, 8, 0.78) 14px,
+                rgba(75, 65, 68, 0.55) 16px,
+                rgba(10, 6, 8, 0.82) 18px
+            );
+            border-radius: inherit;
+        }
+        .cage-portrait-wrap {
+            position: relative;
+            display: inline-flex;
+            border-radius: 9999px;
+            overflow: hidden;
+            border: 3px solid #E0162B;
+            animation: redSpotlightPulse 1.5s ease-in-out infinite;
+        }
+        .cage-portrait-wrap::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent 0px,
+                transparent 11px,
+                rgba(8, 5, 7, 0.85) 11px,
+                rgba(130, 118, 120, 0.5) 13px,
+                rgba(8, 5, 7, 0.9) 15px
+            );
+        }
+    </style>
+</head>
+<body>
+    <!-- Illustrated Haunted Village Backdrop -->
+    <div id="village-backdrop" aria-hidden="true">
+        <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" class="w-full h-full opacity-85">
+            <defs>
+                <radialGradient id="bloodMoon" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#FF3B47"/>
+                    <stop offset="55%" stop-color="#B80F1E"/>
+                    <stop offset="100%" stop-color="#4A040A" stop-opacity="0"/>
+                </radialGradient>
+                <linearGradient id="hillDark" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#14080C"/>
+                    <stop offset="100%" stop-color="#050406"/>
+                </linearGradient>
+            </defs>
+            <!-- Glowing Blood Moon -->
+            <circle cx="1120" cy="180" r="145" fill="url(#bloodMoon)" opacity="0.55"/>
+            <circle cx="1120" cy="180" r="76" fill="#C91423" opacity="0.92"/>
+            <circle cx="1095" cy="162" r="16" fill="#8C0A15" opacity="0.5"/>
+            <circle cx="1142" cy="198" r="22" fill="#8C0A15" opacity="0.4"/>
+
+            <!-- Distant Haunted Hills -->
+            <path d="M0 720 Q340 610 720 695 T1440 660 L1440 900 L0 900 Z" fill="#0D0609"/>
+            <!-- Crooked Haunted Houses Silhouette -->
+            <g fill="#080406">
+                <polygon points="110,695 125,535 205,475 275,540 265,695"/>
+                <polygon points="180,490 185,435 205,435 208,490"/>
+                <rect x="155" y="565" width="18" height="28" fill="#E0162B" opacity="0.55"/>
+                <rect x="210" y="565" width="18" height="28" fill="#C48B28" opacity="0.45"/>
+                <polygon points="440,680 460,550 510,550 530,680"/>
+                <polygon points="468,550 485,425 502,550"/>
+                <rect x="482" y="405" width="6" height="28"/>
+                <rect x="475" y="413" width="20" height="5"/>
+                <polygon points="1030,680 1045,565 1110,515 1175,568 1165,680"/>
+                <rect x="1085" y="585" width="20" height="24" fill="#E0162B" opacity="0.5"/>
+                <polygon points="1220,695 1235,590 1295,550 1350,595 1340,695"/>
+            </g>
+            <!-- Gnarled Dead Trees -->
+            <g stroke="#060305" stroke-width="11" stroke-linecap="round" fill="none">
+                <path d="M75 840 Q95 700 80 560 M82 650 L30 580 M84 615 L145 565"/>
+                <path d="M1370 860 Q1345 710 1365 540 M1358 640 L1420 570 M1355 595 L1290 540"/>
+            </g>
+            <!-- Foreground Cursed Ground -->
+            <path d="M0 780 Q460 735 880 790 T1440 760 L1440 900 L0 900 Z" fill="url(#hillDark)"/>
+        </svg>
+    </div>
+
+    <!-- Floating Embers / Spores Canvas -->
+    <canvas id="spores-canvas"></canvas>
+    <div class="fog-layer" aria-hidden="true"></div>
+    <div class="film-grain" aria-hidden="true"></div>
+    <div id="vignette-layer" aria-hidden="true"></div>
+    <div id="lightning-flash" aria-hidden="true"></div>
+
+    <!-- Dramatic Dawn Crime Scene Overlay -->
+    <div id="crime-scene-overlay" role="dialog" aria-modal="true" aria-live="assertive"></div>
+
+    <!-- Heavy Terrifying Eyelids -->
+    <div id="eyelids-layer" aria-hidden="true">
+        <div class="eyelid eyelid-top"></div>
+        <div class="eyelid eyelid-bottom"></div>
+    </div>
+
+    <!-- Sleep Darkness HUD with Blinking Red Eyes -->
+    <div id="sleep-hud" role="status" aria-live="polite">
+        <svg viewBox="0 0 180 60" class="w-40 h-14 mb-5 watching-eyes" aria-hidden="true">
+            <path d="M22 30 Q48 12 74 30 Q48 48 22 30 Z" fill="#E0162B"/>
+            <ellipse cx="48" cy="30" rx="5" ry="11" fill="#050406"/>
+            <path d="M106 30 Q132 12 158 30 Q132 48 106 30 Z" fill="#E0162B"/>
+            <ellipse cx="132" cy="30" rx="5" ry="11" fill="#050406"/>
+        </svg>
+        <h2 id="sleep-title" class="text-2xl sm:text-3xl font-extrabold text-[#E0162B] tracking-wide mb-2 horror-flicker">أغمض عينيك... لا تنظر خلفك</h2>
+        <p id="sleep-whisper" class="text-sm sm:text-base text-[#D9D2C5]/80 max-w-md transition-opacity duration-500">القتلة يتجولون بينكم الآن...</p>
+        <div id="sleep-meta" class="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs">
+            <span id="sleep-timer" class="px-3.5 py-1.5 rounded-full bg-[#1C0D12] border border-[#B80F1E]/50 font-mono text-[#E0162B] font-bold heart-pulse">00:00</span>
+            <span id="sleep-role-tag" class="px-3.5 py-1.5 rounded-full bg-[#110A0D] border border-white/15 text-[#D9D2C5]"></span>
+        </div>
+    </div>
+
+    <!-- Toast & Offline & Modal -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[80] flex flex-col gap-2 w-11/12 max-w-md pointer-events-none" aria-live="polite"></div>
+    <div id="offline-banner" class="hidden fixed bottom-0 inset-x-0 z-[85] bg-[#B80F1E] text-[#F4EFE6] text-xs font-bold py-2 px-4 text-center"></div>
+    <div id="modal-root" class="hidden fixed inset-0 z-[75] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"></div>
+
+    <!-- Main App Shell -->
+    <div id="app-shell">
+        <header class="sticky top-0 z-40 border-b border-[#B80F1E]/30 bg-[#050406]/85 backdrop-blur-md">
+            <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+                <!-- Brand -->
+                <div class="flex items-center gap-2.5">
+                    <div id="brand-logo-slot" class="w-10 h-10 rounded-xl bg-[#1C0D12] border border-[#B80F1E]/50 flex items-center justify-center shrink-0 shadow-lg"></div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span id="brand-title" class="text-base sm:text-lg font-black tracking-wide text-[#D9D2C5]">القرية الملعونة</span>
+                            <span class="px-1.5 py-0.5 rounded bg-[#B80F1E] text-[10px] font-black text-white">+18</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-[11px] text-[#786E70]">
+                            <span id="conn-dot" class="w-2 h-2 rounded-full bg-[#3A8F5C]"></span>
+                            <span id="conn-label">متصل</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Header Actions -->
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button id="btn-room-code" class="hidden px-3 py-1.5 rounded-lg bg-[#181B22] hover:bg-[#222631] border border-[#C5A46D]/35 text-[#C5A46D] font-mono text-xs sm:text-sm font-bold items-center gap-1.5 min-h-[38px]" title="Copy Room Code"></button>
+                    <button id="btn-lang" class="px-2.5 py-1.5 rounded-lg bg-[#181B22] hover:bg-[#222631] border border-white/10 text-xs font-semibold text-[#EAE5DC] min-h-[38px]">EN</button>
+                    <button id="btn-sound" class="btn-horror-audio-pulse px-2.5 py-1.5 rounded-lg border text-[#EAE5DC] text-xs font-bold min-h-[38px] flex items-center gap-1.5 transition" aria-label="Toggle Horror Audio"></button>
+                    <button id="btn-settings" class="p-2 rounded-lg bg-[#181B22] hover:bg-[#222631] border border-white/10 text-[#EAE5DC] min-h-[38px] min-w-[38px] flex items-center justify-center" aria-label="Settings"></button>
+                    <button id="btn-leave" class="hidden p-2 rounded-lg bg-[#A61D35]/20 hover:bg-[#A61D35]/35 border border-[#A61D35]/40 text-[#EAE5DC] min-h-[38px] min-w-[38px] items-center justify-center" aria-label="Leave Room"></button>
+                </div>
+            </div>
+        </header>
+
+        <main id="main-view" class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-5 py-4 sm:py-6 flex flex-col">
+            <div id="loading-view" class="flex-1 flex flex-col items-center justify-center py-20 text-center">
+                <div id="loading-spinner" class="w-12 h-12 rounded-full border-2 border-[#B80F1E]/25 border-t-[#E0162B] animate-spin mb-4"></div>
+                <p id="loading-text" class="text-sm text-[#786E70] max-w-md leading-relaxed">تُفتح أبواب القرية الملعونة...</p>
+            </div>
+            <div id="screen-root" class="hidden flex-1 flex flex-col"></div>
+        </main>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection, getDocs, runTransaction, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        /* =========================================================
+           MODULE 1: HORROR SVG ART ENGINE (12 AVATARS + 4 ROLE CARDS)
+        ========================================================= */
+        const HORROR_AVATARS = [
+            { id: 'plague', ar: 'طبيب الطاعون', en: 'Plague Doctor', bg: '#161D17',
+              svg: `<circle cx="50" cy="50" r="46" fill="#131B15" stroke="#3A8F5C" stroke-width="2.5"/>
+                    <path d="M22 44 Q50 18 78 44 L86 48 Q50 38 14 48 Z" fill="#0A090B"/>
+                    <path d="M30 46 Q50 28 70 46 L68 78 Q50 88 32 78 Z" fill="#1F1B1D"/>
+                    <path d="M44 54 L80 65 L48 70 Z" fill="#D9D2C5" stroke="#080607" stroke-width="2"/>
+                    <circle cx="42" cy="52" r="6" fill="#3A8F5C" stroke="#080607" stroke-width="2"/>
+                    <circle cx="58" cy="52" r="5" fill="#3A8F5C" stroke="#080607" stroke-width="2"/>` },
+            { id: 'doll', ar: 'الدمية المخيطة', en: 'Stitched Doll', bg: '#211317',
+              svg: `<circle cx="50" cy="50" r="46" fill="#1E1015" stroke="#B80F1E" stroke-width="2.5"/>
+                    <circle cx="50" cy="52" r="27" fill="#D4C7BA" stroke="#2B1A1E" stroke-width="2"/>
+                    <path d="M24 44 Q32 22 50 24 Q68 22 76 44 Q64 34 50 36 Q36 34 24 44 Z" fill="#140B0E"/>
+                    <circle cx="39" cy="50" r="7" fill="#110A0D"/><path d="M36 47 L42 53 M42 47 L36 53" stroke="#D9D2C5" stroke-width="1.8"/>
+                    <circle cx="61" cy="50" r="6" fill="#E0162B"/><circle cx="61" cy="50" r="2.2" fill="#050406"/>
+                    <path d="M36 66 Q50 74 64 66" stroke="#110A0D" stroke-width="2.5" fill="none"/>
+                    <path d="M40 63 L40 71 M46 65 L46 73 M54 65 L54 73 M60 63 L60 71" stroke="#B80F1E" stroke-width="1.6"/>` },
+            { id: 'ghost', ar: 'الشبح الباكي', en: 'Weeping Spirit', bg: '#13161C',
+              svg: `<circle cx="50" cy="50" r="46" fill="#0F1218" stroke="#786E70" stroke-width="2.5"/>
+                    <path d="M26 84 Q24 26 50 22 Q76 26 74 84 Q62 76 50 84 Q38 76 26 84 Z" fill="#CFC8BE"/>
+                    <ellipse cx="40" cy="48" rx="5.5" ry="9" fill="#050406"/>
+                    <ellipse cx="60" cy="48" rx="5.5" ry="9" fill="#050406"/>
+                    <path d="M40 57 L38 72 M60 57 L62 72" stroke="#1A1719" stroke-width="3" stroke-linecap="round"/>
+                    <ellipse cx="50" cy="68" rx="5" ry="8" fill="#050406"/>` },
+            { id: 'butcher', ar: 'السفاح المقنع', en: 'Masked Butcher', bg: '#260A0F',
+              svg: `<circle cx="50" cy="50" r="46" fill="#21090E" stroke="#E0162B" stroke-width="2.5"/>
+                    <path d="M24 80 L28 34 Q50 18 72 34 L76 80 Z" fill="#2A1D1B"/>
+                    <path d="M34 48 L46 50 L38 56 Z M66 48 L54 50 L62 56 Z" fill="#050406"/>
+                    <circle cx="40" cy="51" r="2" fill="#E0162B"/><circle cx="60" cy="51" r="2" fill="#E0162B"/>
+                    <path d="M36 68 L64 68" stroke="#B80F1E" stroke-width="4" stroke-dasharray="4 3"/>
+                    <path d="M62 28 Q70 38 66 46" stroke="#B80F1E" stroke-width="4" fill="none" stroke-linecap="round"/>` },
+            { id: 'nun', ar: 'الراهبة الملعونة', en: 'Cursed Nun', bg: '#151018',
+              svg: `<circle cx="50" cy="50" r="46" fill="#100B12" stroke="#D9D2C5" stroke-width="2"/>
+                    <path d="M18 86 L28 24 Q50 14 72 24 L82 86 Z" fill="#070508"/>
+                    <ellipse cx="50" cy="52" rx="18" ry="23" fill="#CFC6B8"/>
+                    <circle cx="42" cy="48" r="4.5" fill="#050406"/><circle cx="42" cy="48" r="1.5" fill="#C48B28"/>
+                    <circle cx="58" cy="48" r="4.5" fill="#050406"/><circle cx="58" cy="48" r="1.5" fill="#C48B28"/>
+                    <path d="M39 63 Q50 71 61 63" stroke="#050406" stroke-width="3" fill="none"/>` },
+            { id: 'skull', ar: 'الجمجمة الجوفاء', en: 'Hollow Skull', bg: '#1E0A0E',
+              svg: `<circle cx="50" cy="50" r="46" fill="#17080B" stroke="#B80F1E" stroke-width="2.5"/>
+                    <path d="M27 48 Q27 22 50 22 Q73 22 73 48 Q73 62 64 66 L62 78 L38 78 L36 66 Q27 62 27 48 Z" fill="#D9D2C5"/>
+                    <circle cx="40" cy="49" r="7.5" fill="#050406"/><circle cx="40" cy="49" r="2.8" fill="#E0162B"/>
+                    <circle cx="60" cy="49" r="7.5" fill="#050406"/><circle cx="60" cy="49" r="2.8" fill="#E0162B"/>
+                    <path d="M47 62 L50 56 L53 62 Z" fill="#050406"/>
+                    <path d="M43 70 V78 M50 70 V78 M57 70 V78" stroke="#050406" stroke-width="2.4"/>` },
+            { id: 'clown', ar: 'المهرج المسكون', en: 'Possessed Clown', bg: '#220E14',
+              svg: `<circle cx="50" cy="50" r="46" fill="#1A0A10" stroke="#E0162B" stroke-width="2.5"/>
+                    <circle cx="24" cy="44" r="11" fill="#8C0A16"/><circle cx="76" cy="44" r="11" fill="#8C0A16"/>
+                    <circle cx="50" cy="52" r="24" fill="#E0D8CC"/>
+                    <path d="M36 42 L44 54 L36 56 Z M64 42 L56 54 L64 56 Z" fill="#110A0D"/>
+                    <circle cx="40" cy="49" r="2.2" fill="#E0162B"/><circle cx="60" cy="49" r="2.2" fill="#E0162B"/>
+                    <circle cx="50" cy="56" r="4.5" fill="#B80F1E"/>
+                    <path d="M34 62 Q50 78 66 62 Q50 70 34 62 Z" fill="#B80F1E"/>` },
+            { id: 'faceless', ar: 'ظل بلا وجه', en: 'Faceless Shadow', bg: '#0E0B12',
+              svg: `<circle cx="50" cy="50" r="46" fill="#0A080D" stroke="#786E70" stroke-width="2.5"/>
+                    <ellipse cx="50" cy="48" rx="22" ry="28" fill="#1A161D" stroke="#786E70" stroke-width="1.5"/>
+                    <path d="M34 45 L66 43 M32 52 L68 54 M38 60 L62 59" stroke="#E0162B" stroke-width="1.8" opacity="0.7"/>
+                    <path d="M24 84 Q50 68 76 84" fill="#050406"/>` },
+            { id: 'vampire', ar: 'كونتيسة الدم', en: 'Blood Countess', bg: '#26080E',
+              svg: `<circle cx="50" cy="50" r="46" fill="#1C060B" stroke="#B80F1E" stroke-width="2.5"/>
+                    <path d="M20 84 Q24 22 50 22 Q76 22 80 84 Z" fill="#090507"/>
+                    <ellipse cx="50" cy="52" rx="20" ry="24" fill="#DDD5C9"/>
+                    <path d="M30 42 Q50 24 70 42 L50 32 Z" fill="#090507"/>
+                    <circle cx="42" cy="50" r="3.5" fill="#E0162B"/><circle cx="58" cy="50" r="3.5" fill="#E0162B"/>
+                    <path d="M40 65 Q50 71 60 65" stroke="#B80F1E" stroke-width="3" fill="none"/>
+                    <polygon points="44,66 46,72 48,66" fill="#FFF"/><polygon points="52,66 54,72 56,66" fill="#FFF"/>` },
+            { id: 'asylum', ar: 'نزيل المصحة', en: 'Asylum Patient', bg: '#171412',
+              svg: `<circle cx="50" cy="50" r="46" fill="#141110" stroke="#C48B28" stroke-width="2.5"/>
+                    <ellipse cx="50" cy="52" rx="22" ry="26" fill="#C9BEB0"/>
+                    <circle cx="40" cy="48" r="7" fill="#F4EFE6" stroke="#110A0D" stroke-width="2"/><circle cx="40" cy="48" r="1.8" fill="#050406"/>
+                    <circle cx="60" cy="48" r="7" fill="#F4EFE6" stroke="#110A0D" stroke-width="2"/><circle cx="60" cy="48" r="1.8" fill="#050406"/>
+                    <path d="M38 66 Q50 61 62 66" stroke="#110A0D" stroke-width="2.5" fill="none"/>
+                    <path d="M28 32 Q50 20 72 32" stroke="#1C1513" stroke-width="6" fill="none" stroke-dasharray="5 3"/>` },
+            { id: 'raven', ar: 'قناع الغراب', en: 'Raven Cultist', bg: '#120D16',
+              svg: `<circle cx="50" cy="50" r="46" fill="#0E0912" stroke="#C48B28" stroke-width="2.5"/>
+                    <path d="M22 82 L32 24 L50 16 L68 24 L78 82 Z" fill="#140D18"/>
+                    <path d="M32 46 Q50 30 68 46 L50 78 Z" fill="#231D26" stroke="#C48B28" stroke-width="1.5"/>
+                    <circle cx="42" cy="48" r="3.5" fill="#C48B28"/><circle cx="58" cy="48" r="3.5" fill="#C48B28"/>` },
+            { id: 'woodsman', ar: 'الحطاب الملعون', en: 'Cursed Woodsman', bg: '#1D120F',
+              svg: `<circle cx="50" cy="50" r="46" fill="#170E0C" stroke="#B80F1E" stroke-width="2.5"/>
+                    <ellipse cx="50" cy="50" rx="22" ry="25" fill="#BFA995"/>
+                    <path d="M28 52 Q50 82 72 52 L68 74 Q50 84 32 74 Z" fill="#1B1210"/>
+                    <path d="M35 34 L48 56" stroke="#B80F1E" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="41" cy="47" r="3" fill="#050406"/><circle cx="59" cy="47" r="3" fill="#E0162B"/>` }
+        ];
+
+        const HorrorArt = {
+            logo: `<svg viewBox="0 0 44 44" class="w-7 h-7" fill="none">
+                <circle cx="22" cy="22" r="18" fill="#1C0D12" stroke="#B80F1E" stroke-width="2"/>
+                <path d="M13 21 Q22 10 31 21 Q22 30 13 21 Z" fill="#E0162B"/>
+                <ellipse cx="22" cy="21" rx="2.5" ry="6" fill="#050406"/>
+                <path d="M22 29 L24 38 L22 41 L20 38 Z" fill="#B80F1E"/>
+            </svg>`,
+            avatar(avatarId, alive = true, sizeClass = 'w-12 h-12') {
+                const av = HORROR_AVATARS.find(a => a.id === avatarId) || HORROR_AVATARS[0];
+                const scratch = !alive ? `<path d="M22 24 L78 76 M78 24 L22 76" stroke="#E0162B" stroke-width="6" stroke-linecap="round" opacity="0.88"/>` : '';
+                return `<svg viewBox="0 0 100 100" class="avatar-svg ${sizeClass} shrink-0 drop-shadow-md">${av.svg}${scratch}</svg>`;
+            },
+            roleCardArt(role) {
+                if (role === 'mafia') {
+                    return `<svg viewBox="0 0 160 120" class="w-36 h-28 mx-auto">
+                        <rect width="160" height="120" rx="14" fill="#1A060A"/>
+                        <circle cx="80" cy="54" r="36" fill="#B80F1E" opacity="0.22"/>
+                        <path d="M44 114 L54 44 Q80 18 106 44 L116 114 Z" fill="#090406"/>
+                        <path d="M62 56 Q70 50 76 56 Q70 62 62 56 Z M84 56 Q90 50 98 56 Q90 62 84 56 Z" fill="#E0162B"/>
+                        <path d="M122 26 L130 82 L122 104 L114 82 Z" fill="#D9D2C5"/>
+                        <path d="M122 84 L126 104 L118 104 Z" fill="#E0162B"/>
+                    </svg>`;
+                }
+                if (role === 'doctor') {
+                    return `<svg viewBox="0 0 160 120" class="w-36 h-28 mx-auto">
+                        <rect width="160" height="120" rx="14" fill="#0A1711"/>
+                        <circle cx="80" cy="56" r="36" fill="#3A8F5C" opacity="0.22"/>
+                        <path d="M46 112 L56 48 Q80 28 104 48 L114 112 Z" fill="#121A15"/>
+                        <path d="M74 56 L112 66 L76 74 Z" fill="#D9D2C5"/>
+                        <circle cx="70" cy="54" r="6" fill="#3A8F5C"/>
+                        <rect x="30" y="64" width="16" height="28" rx="6" fill="#3A8F5C" stroke="#D9D2C5" stroke-width="2"/>
+                    </svg>`;
+                }
+                if (role === 'detective') {
+                    return `<svg viewBox="0 0 160 120" class="w-36 h-28 mx-auto">
+                        <rect width="160" height="120" rx="14" fill="#1A1308"/>
+                        <circle cx="80" cy="58" r="38" fill="#C48B28" opacity="0.22"/>
+                        <path d="M38 58 Q80 24 122 58 Q80 92 38 58 Z" fill="#0B0806" stroke="#C48B28" stroke-width="3"/>
+                        <circle cx="80" cy="58" r="14" fill="#C48B28"/>
+                        <circle cx="80" cy="58" r="6" fill="#050406"/>
+                    </svg>`;
+                }
+                return `<svg viewBox="0 0 160 120" class="w-36 h-28 mx-auto">
+                    <rect width="160" height="120" rx="14" fill="#121114"/>
+                    <circle cx="80" cy="56" r="34" fill="#D9D2C5" opacity="0.14"/>
+                    <circle cx="80" cy="46" r="18" fill="#D9D2C5"/>
+                    <circle cx="73" cy="44" r="3" fill="#050406"/><circle cx="87" cy="44" r="3" fill="#050406"/>
+                    <ellipse cx="80" cy="56" rx="4" ry="5" fill="#050406"/>
+                    <path d="M52 112 Q80 74 108 112 Z" fill="#2A2428"/>
+                </svg>`;
+            }
+        };
+
+        const UIIcons = {
+            soundOn: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>`,
+            soundOff: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5Z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>`,
+            settings: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1Z"/></svg>`,
+            leave: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+            crown: `<svg class="w-3.5 h-3.5 text-[#C48B28]" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v2H3v-2Zm0-2L5 7l5 4 2-6 2 6 5-4 2 9H3Z"/></svg>`,
+            copy: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`
+        };
+
+        /* =========================================================
+           MODULE 2: I18N (ARABIC HORROR PRIMARY / ENGLISH SECONDARY)
+        ========================================================= */
+        const I18n = {
+            lang: 'ar',
+            dict: {
+                ar: {
+                    brand: 'القرية الملعونة',
+                    tagline: 'إذا أغمضت عينيك... قد لا تفتحهما أبداً.',
+                    connected: 'متصل',
+                    reconnecting: 'جاري إعادة الاتصال...',
+                    offline: 'انقطع الاتصال — الإجراءات متوقفة مؤقتاً',
+                    yourName: 'اسمك داخل القرية',
+                    namePlaceholder: 'اكتب اسمك هنا...',
+                    chooseAvatar: 'اختر شخصيتك الملعونة',
+                    createRoom: 'فتح غرفة ملعونة',
+                    joinRoom: 'دخول غرفة',
+                    roomCode: 'رمز الغرفة',
+                    howToPlay: 'قواعد البقاء',
+                    settings: 'الإعدادات',
+                    reconnectTitle: 'القرية بانتظار عودتك',
+                    reconnectBtn: 'العودة للغرفة',
+                    copyInvite: 'نسخ رابط الدعوة',
+                    codeCopied: 'تم نسخ رمز الغرفة',
+                    inviteCopied: 'تم نسخ رابط الدعوة',
+                    players: 'الضحايا والمشتبهون',
+                    addBot: 'إضافة بوت مرعب',
+                    startGame: 'ابدأ المجزرة',
+                    waitingHost: 'بانتظار صاحب القرية لبدء الطقس...',
+                    host: 'المضيف',
+                    bot: 'بوت',
+                    you: 'أنت',
+                    alive: 'على قيد الحياة',
+                    eliminated: 'قُتل',
+                    spectator: 'روح هائمة',
+                    ready: 'جاهز',
+                    presetClassic: 'كلاسيكي',
+                    presetQuick: 'سريع',
+                    presetMassacre: 'مجزرة +18',
+                    mafiaCount: 'عدد القتلة (المافيا)',
+                    doctor: 'طبيب الطاعون',
+                    detective: 'صائد الأسرار',
+                    timersTitle: 'توقيتات المراحل (بالثواني)',
+                    nightDuration: 'مدة الليل (لكل دور)',
+                    discussionDuration: 'مدة النقاش الصوتي',
+                    votingDuration: 'مدة التصويت',
+                    defenseDuration: 'مدة القفص والدفاع',
+                    verdictDuration: 'مدة الحكم النهائي',
+                    extraRulesTitle: 'قواعد إضافية',
+                    revealOnElim: 'كشف دور المقتول فوراً',
+                    docSelf: 'حماية الطبيب لنفسه',
+                    secUnit: 'ث',
+                    enabled: 'مفعّل',
+                    disabled: 'معطّل',
+                    needMinPlayers: 'تحتاج إلى 4 لاعبين على الأقل لبدء اللعبة.',
+                    tooManyMafia: 'عدد القتلة يجب أن يكون أقل من نصف اللاعبين.',
+                    tooManyRoles: 'الأدوار الخاصة تتجاوز عدد اللاعبين.',
+                    tapToReveal: 'انقر لكشف مصيرك السري',
+                    keepSecret: 'تأكد أن لا أحد يراقب شاشتك في الظلام.',
+                    imReady: 'حفظت دوري — أغلق عينيّ',
+                    beginNight: 'حلول الظلام (إغلاق العيون)',
+                    teammates: 'شركاؤك في القتل',
+                    myRoleBtn: 'دوري السري',
+                    confirmAction: 'تأكيد الضحية',
+                    skipAction: 'تخطي',
+                    actionLocked: 'تم تسجيل قرارك في الظلام',
+                    mafiaWakeTitle: 'استيقظ القتلة',
+                    mafiaWakeSub: 'اختر ضحيتك هذه الليلة وأكّد القرار.',
+                    doctorWakeTitle: 'استيقظ طبيب الطاعون',
+                    doctorWakeSub: 'اختر شخصاً لإنقاذه من الموت الليلة.',
+                    detectiveWakeTitle: 'استيقظ صائد الأسرار',
+                    detectiveWakeSub: 'اختر مشتبهاً به لكشف حقيقته.',
+                    detectiveLog: 'سجل التحقيقات',
+                    isMafia: 'قاتل من المافيا!',
+                    isInnocent: 'ناجٍ بريء',
+                    discussionTitle: 'فجر دامٍ — النقاش الصوتي',
+                    discussionSub: 'تحدثوا في ديسكورد واكشفوا القاتل قبل حلول الليل.',
+                    extendTime: '+30ث',
+                    goToVote: 'بدء الإعدام (التصويت)',
+                    votingTitle: 'محكمة القرية',
+                    votingSub: 'اختر من تشك به من الطاولة وأكّد صوتك.',
+                    revoteTitle: 'إعادة التصويت — حكم نهائي',
+                    revoteSub: 'نصف المدة فقط! صاحب أعلى الأصوات يُعدم فوراً دون قفص أو دفاع.',
+                    skipVote: 'امتناع',
+                    confirmVote: 'تأكيد الإعدام',
+                    voteSubmitted: 'تم تسجيل صوتك',
+                    crimeSceneBadge: 'مسرح الجريمة — الفجر الدامي',
+                    crimeSceneReturn: 'العودة للطاولة',
+                    defenseTitle: 'قفص الاتهام — وقت الدفاع',
+                    defenseSub: 'يُسلّط الضوء الأحمر على المتهم ليدافع عن نفسه في ديسكورد.',
+                    skipToVerdict: 'بدء الحكم النهائي الآن',
+                    verdictTitle: 'الحكم النهائي — إعدام أم عفو؟',
+                    verdictSub: 'قرروا مصير المتهم المعلّق في القفص الآن.',
+                    btnExecute: 'إعدام',
+                    btnPardon: 'عفو',
+                    onTrialWait: 'أنت في قفص الاتهام — بانتظار حكم القرية...',
+                    verdictSubmitted: 'تم تسجيل حكمك النهائي',
+                    accusedTag: 'في القفص',
+                    spectatorBanner: 'لقد قُتلت... يمكنك مراقبة القرية بصمت دون كشف الأسرار.',
+                    mafiaWins: 'مجزرة مكتملة — انتصر القتلة',
+                    citizensWins: 'نجاة القرية — سقطت اللعنة',
+                    mafiaWinsSub: 'ابتلع الظلام آخر الناجين ولم يبقَ أحد ليروي القصة.',
+                    citizensWinsSub: 'تم القضاء على جميع القتلة وانقشع الضباب عن القرية.',
+                    playAgain: 'جولة جديدة',
+                    returnLobby: 'العودة للوبي',
+                    leaveRoom: 'مغادرة القرية',
+                    rounds: 'الليالي',
+                    duration: 'المدة',
+                    timeline: 'سجل الأحداث',
+                    haptics: 'الاهتزاز التفاعلي',
+                    personalPrefs: 'التفضيلات الشخصية',
+                    roomRules: 'قواعد الغرفة (للمضيف)',
+                    masterVol: 'الصوت العام',
+                    musicVol: 'موسيقى الرعب',
+                    ambienceVol: 'أجواء القرية والرياح',
+                    narratorVol: 'الراوي الصوتي',
+                    sfxVol: 'المؤثرات الصوتية',
+                    enableAudioCta: 'تفعيل موسيقى الرعب',
+                    audioActiveLabel: 'موسيقى الرعب',
+                    testHorrorSting: 'اختبار صوت الرعب',
+                    enableNarrator: 'تفعيل الراوي الصوتي',
+                    reducedMotion: 'تقليل الحركة والوميض',
+                    lowPerf: 'وضع الأداء الخفيف',
+                    close: 'إغلاق',
+                    kick: 'طرد',
+                    makeHost: 'نقل القيادة',
+                    roundLabel: 'الليلة',
+                    sleepTitle: 'أغمض عينيك... لا تنظر خلفك',
+                    sleepLines: [
+                        'القتلة يتجولون بينكم الآن...',
+                        'هل سمعت خطوات خلف الباب؟ لا تتحرك.',
+                        'أحدكم لن يشهد الفجر...',
+                        'لا تثق بأقرب أصدقائك في الظلام...'
+                    ],
+                    roles: {
+                        mafia: { name: 'القاتل (مافيا)', team: 'عصابة القتلة', obj: 'اقضِ على الناجين حتى يتساوى عددكم.', ability: 'تستيقظ في الظلام لاختيار ضحية.' },
+                        doctor: { name: 'طبيب الطاعون', team: 'الناجون', obj: 'أنقذ الأبرياء من الموت.', ability: 'تستيقظ ليلاً لحماية شخص واحد.' },
+                        detective: { name: 'صائد الأسرار', team: 'الناجون', obj: 'اكشف هوية القتلة قبل فوات الأوان.', ability: 'تستيقظ ليلاً لفحص مشتبه به.' },
+                        citizen: { name: 'ناجٍ', team: 'الناجون', obj: 'اقرأ الوجوه وصوّت لإعدام القاتل.', ability: 'قوة الملاحظة في النقاش الصوتي.' }
+                    },
+                    narratorLines: {
+                        night: 'حل الظلام على القرية الملعونة... أغمضوا أعينكم الآن.',
+                        mafia: 'استيقظ القتلة.',
+                        doctor: 'استيقظ طبيب الطاعون.',
+                        detective: 'استيقظ صائد الأسرار.',
+                        dawn: 'انقشع الظلام عن فجر دامٍ.',
+                        voting: 'حان وقت محكمة القرية والتصويت.',
+                        revote: 'تم العفو عن المتهم... يُعاد التصويت الآن بنصف المدة ولحكم نهائي.',
+                        defense: 'وُضع المتهم في القفص... لديك عشرون ثانية للدفاع عن نفسك.',
+                        verdict: 'انتهى الدفاع... صوّتوا الآن للإعدام أو العفو.',
+                        gameover: 'انتهت الليلة الأخيرة.'
+                    }
+                },
+                en: {
+                    brand: 'CURSED VILLAGE',
+                    tagline: 'Close your eyes... you may never open them again.',
+                    connected: 'Connected',
+                    reconnecting: 'Reconnecting...',
+                    offline: 'Offline — multiplayer actions paused',
+                    yourName: 'Your Name in the Village',
+                    namePlaceholder: 'Enter your name...',
+                    chooseAvatar: 'Choose Your Cursed Avatar',
+                    createRoom: 'Open Cursed Room',
+                    joinRoom: 'Enter Room',
+                    roomCode: 'Room Code',
+                    howToPlay: 'Survival Rules',
+                    settings: 'Settings',
+                    reconnectTitle: 'The Village Awaits',
+                    reconnectBtn: 'Return to Room',
+                    copyInvite: 'Copy Invite Link',
+                    codeCopied: 'Room code copied',
+                    inviteCopied: 'Invite link copied',
+                    players: 'Victims & Suspects',
+                    addBot: 'Add Horror Bot',
+                    startGame: 'Begin the Massacre',
+                    waitingHost: 'Waiting for host to begin the ritual...',
+                    host: 'Host',
+                    bot: 'Bot',
+                    you: 'You',
+                    alive: 'Alive',
+                    eliminated: 'Slain',
+                    spectator: 'Restless Spirit',
+                    ready: 'Ready',
+                    presetClassic: 'Classic',
+                    presetQuick: 'Quick',
+                    presetMassacre: 'Massacre +18',
+                    mafiaCount: 'Killers (Mafia)',
+                    doctor: 'Plague Doctor',
+                    detective: 'Secret Hunter',
+                    timersTitle: 'Phase Timers (Seconds)',
+                    nightDuration: 'Night (per role)',
+                    discussionDuration: 'Voice Discussion',
+                    votingDuration: 'Voting Time',
+                    defenseDuration: 'Cage Defense',
+                    verdictDuration: 'Final Verdict',
+                    extraRulesTitle: 'Extra Rules',
+                    revealOnElim: 'Reveal Role on Death',
+                    docSelf: 'Doctor Self-Protect',
+                    secUnit: 's',
+                    enabled: 'On',
+                    disabled: 'Off',
+                    needMinPlayers: 'At least 4 players are required.',
+                    tooManyMafia: 'Killers must be less than half the players.',
+                    tooManyRoles: 'Special roles exceed total players.',
+                    tapToReveal: 'Tap to reveal your cursed fate',
+                    keepSecret: 'Make sure no one watches your screen.',
+                    imReady: 'Fate Sealed — Ready',
+                    beginNight: 'Fall of Night (Close Eyes)',
+                    teammates: 'Fellow Killers',
+                    myRoleBtn: 'My Secret Role',
+                    confirmAction: 'Confirm Victim',
+                    skipAction: 'Skip',
+                    actionLocked: 'Your dark choice is sealed',
+                    mafiaWakeTitle: 'The Killers Awaken',
+                    mafiaWakeSub: 'Choose tonight’s victim and confirm.',
+                    doctorWakeTitle: 'Plague Doctor Awakens',
+                    doctorWakeSub: 'Choose one soul to save tonight.',
+                    detectiveWakeTitle: 'Secret Hunter Awakens',
+                    detectiveWakeSub: 'Select a suspect to inspect.',
+                    detectiveLog: 'Investigation Log',
+                    isMafia: 'MAFIA KILLER!',
+                    isInnocent: 'Innocent Survivor',
+                    discussionTitle: 'Bloody Dawn — Voice Debate',
+                    discussionSub: 'Debate in Discord and expose the killer.',
+                    extendTime: '+30s',
+                    goToVote: 'Begin Execution Vote',
+                    votingTitle: 'Village Trial',
+                    votingSub: 'Select a suspect at the table and confirm.',
+                    revoteTitle: 'Revote — Final Judgment',
+                    revoteSub: 'Half time only! Top suspect is executed immediately without defense.',
+                    skipVote: 'Abstain',
+                    confirmVote: 'Confirm Execution',
+                    voteSubmitted: 'Vote sealed',
+                    crimeSceneBadge: 'CRIME SCENE — BLOODY DAWN',
+                    crimeSceneReturn: 'Return to Table',
+                    defenseTitle: 'Iron Cage — Defense',
+                    defenseSub: 'Red spotlight on the accused to defend themselves in Discord.',
+                    skipToVerdict: 'Proceed to Final Verdict',
+                    verdictTitle: 'Final Verdict — Execute or Pardon?',
+                    verdictSub: 'Decide the fate of the accused in the cage.',
+                    btnExecute: 'Execute',
+                    btnPardon: 'Pardon',
+                    onTrialWait: 'You are in the cage — awaiting the village verdict...',
+                    verdictSubmitted: 'Your final verdict is sealed',
+                    accusedTag: 'In Cage',
+                    spectatorBanner: 'You were slain... observe silently without spoiling.',
+                    mafiaWins: 'MASSACRE — KILLERS WIN',
+                    citizensWins: 'SURVIVORS ESCAPE',
+                    mafiaWinsSub: 'Darkness consumed the last survivor.',
+                    citizensWinsSub: 'All killers were purged from the village.',
+                    playAgain: 'Play Again',
+                    returnLobby: 'Return to Lobby',
+                    leaveRoom: 'Leave Village',
+                    rounds: 'Nights',
+                    duration: 'Duration',
+                    timeline: 'Match Timeline',
+                    haptics: 'Haptic Feedback',
+                    personalPrefs: 'Personal Preferences',
+                    roomRules: 'Room Rules (Host)',
+                    masterVol: 'Master Volume',
+                    musicVol: 'Horror Music',
+                    ambienceVol: 'Village & Thunder',
+                    narratorVol: 'Narrator Volume',
+                    sfxVol: 'SFX Volume',
+                    enableAudioCta: 'Enable Horror Music',
+                    audioActiveLabel: 'Horror Audio',
+                    testHorrorSting: 'Test Horror Sting',
+                    enableNarrator: 'Voice Narrator',
+                    reducedMotion: 'Reduced Motion & Flash',
+                    lowPerf: 'Low-Performance Mode',
+                    close: 'Close',
+                    kick: 'Kick',
+                    makeHost: 'Transfer Host',
+                    roundLabel: 'Night',
+                    sleepTitle: 'Close your eyes... do not look behind you',
+                    sleepLines: [
+                        'The killers walk among you now...',
+                        'Did you hear footsteps behind the door?',
+                        'One of you will not see the dawn...',
+                        'Trust no one in the dark...'
+                    ],
+                    roles: {
+                        mafia: { name: 'Killer (Mafia)', team: 'Killers', obj: 'Eliminate survivors until you equal them.', ability: 'Wake in the dark to choose a victim.' },
+                        doctor: { name: 'Plague Doctor', team: 'Survivors', obj: 'Save the innocent from death.', ability: 'Wake at night to protect one soul.' },
+                        detective: { name: 'Secret Hunter', team: 'Survivors', obj: 'Uncover the killers before dawn.', ability: 'Wake at night to inspect a suspect.' },
+                        citizen: { name: 'Survivor', team: 'Survivors', obj: 'Read voices and vote out the killers.', ability: 'Deduction during voice debates.' }
+                    },
+                    narratorLines: {
+                        night: 'Darkness falls on the cursed village. Close your eyes.',
+                        mafia: 'The killers awaken.',
+                        doctor: 'The plague doctor awakens.',
+                        detective: 'The secret hunter awakens.',
+                        dawn: 'A bloody dawn breaks.',
+                        voting: 'It is time for the village trial.',
+                        revote: 'The accused was pardoned. Revote begins now at half duration for a final judgment.',
+                        defense: 'The accused is in the cage. You have twenty seconds to defend yourself.',
+                        verdict: 'Defense is over. Vote now to execute or pardon.',
+                        gameover: 'The final night has ended.'
+                    }
+                }
+            },
+            t(key) { return this.dict[this.lang][key] ?? key; },
+            role(roleKey) { return this.dict[this.lang].roles[roleKey] || this.dict[this.lang].roles.citizen; },
+            setLang(newLang) {
+                this.lang = newLang === 'en' ? 'en' : 'ar';
+                document.documentElement.lang = this.lang;
+                document.documentElement.dir = this.lang === 'ar' ? 'rtl' : 'ltr';
+                document.getElementById('btn-lang').textContent = this.lang === 'ar' ? 'EN' : 'عربي';
+                document.getElementById('brand-title').textContent = this.t('brand');
+                document.getElementById('sleep-title').textContent = this.t('sleepTitle');
+                UIController.renderCurrent();
+            }
+        };
+
+        /* =========================================================
+           MODULE 3: SAFE DOM HELPERS
+        ========================================================= */
+        function el(tag, attrs = {}, children = []) {
+            const node = document.createElement(tag);
+            for (const [k, v] of Object.entries(attrs)) {
+                if (v === null || v === undefined || v === false) continue;
+                if (k === 'class') node.className = v;
+                else if (k === 'text') node.textContent = String(v);
+                else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2).toLowerCase(), v);
+                else node.setAttribute(k, v === true ? '' : String(v));
+            }
+            const list = Array.isArray(children) ? children : [children];
+            for (const child of list) {
+                if (child === null || child === undefined || child === false) continue;
+                node.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
+            }
+            return node;
+        }
+        function svgNode(markup) {
+            const span = document.createElement('span');
+            span.className = 'inline-flex items-center justify-center';
+            span.innerHTML = markup; // Trusted static SVG constants only
+            return span;
+        }
+
+        /* =========================================================
+           MODULE 4: MULTI-LAYERED HORROR MUSIC & SFX ENGINE
+        ========================================================= */
+        const Prefs = {
+            masterVol: 0.80,
+            musicVol: 0.65,
+            ambienceVol: 0.60,
+            narratorVol: 0.85,
+            sfxVol: 0.85,
+            muted: false,
+            narratorEnabled: true,
+            reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+            lowPerf: false,
+            haptics: true,
+            wakeLock: false,
+            avatarId: 'plague',
+            playerName: '',
+            lastRoomId: null
+        };
+
+        // Load cached local preferences immediately for instant startup
+        try {
+            const cachedPrefs = localStorage.getItem('mafia_cursed_prefs_v1');
+            if (cachedPrefs) Object.assign(Prefs, JSON.parse(cachedPrefs));
+        } catch (_) {}
+
+        const AudioEngine = {
+            ctx: null,
+            unlocked: false,
+            masterGain: null,
+            musicGain: null,
+            sfxGain: null,
+            ambienceGain: null,
+            reverbNode: null,
+            reverbGain: null,
+            droneNodes: null,
+            windNodes: null,
+            musicBoxTimer: null,
+            musicBoxStep: 0,
+            heartbeatTimer: null,
+            heartbeatIntervalMs: 1850,
+            nightStingTimer: null,
+            votingPulseTimer: null,
+            detectiveTickTimer: null,
+            currentPhase: 'home',
+
+            init() {
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) return;
+                    this.ctx = new AC();
+
+                    this.masterGain = this.ctx.createGain();
+                    this.musicGain = this.ctx.createGain();
+                    this.sfxGain = this.ctx.createGain();
+                    this.ambienceGain = this.ctx.createGain();
+
+                    this.reverbNode = this.ctx.createConvolver();
+                    this.reverbNode.buffer = this.createDarkImpulse(3.0, 2.6);
+                    this.reverbGain = this.ctx.createGain();
+                    this.reverbGain.gain.value = 0.42;
+
+                    this.musicGain.connect(this.masterGain);
+                    this.musicGain.connect(this.reverbNode);
+                    this.sfxGain.connect(this.masterGain);
+                    this.sfxGain.connect(this.reverbNode);
+                    this.ambienceGain.connect(this.masterGain);
+                    this.reverbNode.connect(this.reverbGain);
+                    this.reverbGain.connect(this.masterGain);
+                    this.masterGain.connect(this.ctx.destination);
+
+                    this.syncVolumes();
+                    this.startDroneAndWind();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().then(() => {
+                        this.unlocked = true;
+                        this.setPhaseMusic(this.currentPhase);
+                        if (window.updateSoundButtonUI) window.updateSoundButtonUI();
+                    }).catch(() => {});
+                } else if (this.ctx && this.ctx.state === 'running') {
+                    this.unlocked = true;
+                }
+            },
+
+            createDarkImpulse(seconds, decay) {
+                const rate = this.ctx.sampleRate;
+                const length = Math.floor(rate * seconds);
+                const impulse = this.ctx.createBuffer(2, length, rate);
+                for (let ch = 0; ch < 2; ch++) {
+                    const data = impulse.getChannelData(ch);
+                    let last = 0;
+                    for (let i = 0; i < length; i++) {
+                        const env = Math.pow(1 - i / length, decay);
+                        const white = (Math.random() * 2 - 1) * env;
+                        last = last * 0.72 + white * 0.28;
+                        data[i] = last;
+                    }
+                }
+                return impulse;
+            },
+
+            syncVolumes() {
+                if (!this.ctx || !this.masterGain) return;
+                const now = this.ctx.currentTime;
+                const isSilent = Prefs.muted || document.hidden;
+                this.masterGain.gain.setTargetAtTime(isSilent ? 0.0001 : Prefs.masterVol, now, 0.08);
+                this.musicGain.gain.setTargetAtTime(Prefs.musicVol, now, 0.1);
+                this.sfxGain.gain.setTargetAtTime(Prefs.sfxVol, now, 0.05);
+                this.ambienceGain.gain.setTargetAtTime(Prefs.ambienceVol, now, 0.12);
+            },
+
+            startDroneAndWind() {
+                if (!this.ctx || this.droneNodes) return;
+                const now = this.ctx.currentTime;
+
+                const droneFilter = this.ctx.createBiquadFilter();
+                droneFilter.type = 'lowpass';
+                droneFilter.frequency.value = 140;
+                const droneGain = this.ctx.createGain();
+                droneGain.gain.value = 0.16;
+
+                const o1 = this.ctx.createOscillator();
+                const o2 = this.ctx.createOscillator();
+                const o3 = this.ctx.createOscillator();
+                o1.type = 'sawtooth'; o1.frequency.value = 38;
+                o2.type = 'triangle'; o2.frequency.value = 41.2;
+                o3.type = 'sine'; o3.frequency.value = 110;
+
+                const lfo = this.ctx.createOscillator();
+                const lfoGain = this.ctx.createGain();
+                lfo.frequency.value = 0.14;
+                lfoGain.gain.value = 45;
+                lfo.connect(lfoGain);
+                lfoGain.connect(droneFilter.frequency);
+
+                o1.connect(droneFilter); o2.connect(droneFilter); o3.connect(droneFilter);
+                droneFilter.connect(droneGain);
+                droneGain.connect(this.ambienceGain);
+                o1.start(now); o2.start(now); o3.start(now); lfo.start(now);
+                this.droneNodes = { o1, o2, o3, lfo, droneGain, droneFilter };
+
+                const noiseBuf = this.ctx.createBuffer(1, this.ctx.sampleRate * 3, this.ctx.sampleRate);
+                const d = noiseBuf.getChannelData(0);
+                for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+                const noiseSrc = this.ctx.createBufferSource();
+                noiseSrc.buffer = noiseBuf;
+                noiseSrc.loop = true;
+
+                const windFilter = this.ctx.createBiquadFilter();
+                windFilter.type = 'bandpass';
+                windFilter.frequency.value = 360;
+                windFilter.Q.value = 3.2;
+
+                const windLfo = this.ctx.createOscillator();
+                const windLfoGain = this.ctx.createGain();
+                windLfo.frequency.value = 0.09;
+                windLfoGain.gain.value = 180;
+                windLfo.connect(windLfoGain);
+                windLfoGain.connect(windFilter.frequency);
+
+                const windGain = this.ctx.createGain();
+                windGain.gain.value = 0.08;
+
+                noiseSrc.connect(windFilter);
+                windFilter.connect(windGain);
+                windGain.connect(this.ambienceGain);
+                noiseSrc.start(now); windLfo.start(now);
+                this.windNodes = { noiseSrc, windLfo, windGain };
+            },
+
+            playMusicBoxNote(freq, vol = 0.11) {
+                if (!this.ctx || Prefs.muted || document.hidden) return;
+                const now = this.ctx.currentTime;
+                const carrier = this.ctx.createOscillator();
+                const mod = this.ctx.createOscillator();
+                const modGain = this.ctx.createGain();
+                const gain = this.ctx.createGain();
+
+                const detune = (Math.random() - 0.5) * 14;
+                carrier.type = 'sine';
+                carrier.frequency.setValueAtTime(freq, now);
+                carrier.detune.setValueAtTime(detune, now);
+                carrier.detune.linearRampToValueAtTime(detune - 9, now + 1.8);
+
+                mod.type = 'sine';
+                mod.frequency.setValueAtTime(freq * 2.756, now);
+                modGain.gain.setValueAtTime(freq * 0.45, now);
+                modGain.gain.exponentialRampToValueAtTime(1, now + 0.55);
+
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.1);
+
+                mod.connect(modGain);
+                modGain.connect(carrier.frequency);
+                carrier.connect(gain);
+                gain.connect(this.musicGain);
+
+                carrier.start(now); mod.start(now);
+                carrier.stop(now + 2.15); mod.stop(now + 2.15);
+            },
+
+            startMusicBox(soft = false) {
+                if (this.musicBoxTimer) return;
+                const melody = [587.33, 698.46, 830.61, 880.0, 0, 554.37, 1174.66, 830.61, 698.46, 659.25, 0, 587.33];
+                const stepFn = () => {
+                    const f = melody[this.musicBoxStep % melody.length];
+                    this.musicBoxStep++;
+                    if (f > 0) this.playMusicBoxNote(f, soft ? 0.055 : 0.11);
+                };
+                stepFn();
+                this.musicBoxTimer = setInterval(stepFn, soft ? 980 : 720);
+            },
+
+            stopMusicBox() {
+                if (this.musicBoxTimer) { clearInterval(this.musicBoxTimer); this.musicBoxTimer = null; }
+            },
+
+            stopPhaseLoops() {
+                this.stopMusicBox();
+                if (this.nightStingTimer) { clearInterval(this.nightStingTimer); this.nightStingTimer = null; }
+                if (this.votingPulseTimer) { clearInterval(this.votingPulseTimer); this.votingPulseTimer = null; }
+                if (this.detectiveTickTimer) { clearInterval(this.detectiveTickTimer); this.detectiveTickTimer = null; }
+            },
+
+            setPhaseMusic(phase) {
+                this.currentPhase = phase;
+                if (!this.ctx || !this.unlocked) return;
+                this.stopPhaseLoops();
+
+                if (phase === 'home' || phase === 'lobby' || phase === 'role_reveal') {
+                    this.startMusicBox(false);
+                } else if (phase === 'night') {
+                    this.startMusicBox(true);
+                    this.nightStingTimer = setInterval(() => {
+                        if (Math.random() < 0.55) this.randomCreepySting();
+                    }, 6500);
+                } else if (phase === 'mafia') {
+                    this.violinScreech();
+                    this.bladeUnsheathe();
+                    this.votingPulseTimer = setInterval(() => this.warDrum(52, 0.16), 1100);
+                } else if (phase === 'doctor') {
+                    this.glassHarp();
+                } else if (phase === 'detective') {
+                    this.detectiveTickTimer = setInterval(() => this.clockTick(), 850);
+                } else if (phase === 'voting') {
+                    this.votingPulseTimer = setInterval(() => {
+                        this.warDrum(62, 0.18);
+                        setTimeout(() => this.clockTick(0.06), 320);
+                    }, 950);
+                }
+            },
+
+            tone(freq, dur, type = 'sine', vol = 0.12, delay = 0) {
+                if (Prefs.muted || !this.ctx) return;
+                const now = this.ctx.currentTime + delay;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), now + 0.025);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+                osc.connect(gain);
+                gain.connect(this.sfxGain);
+                osc.start(now);
+                osc.stop(now + dur + 0.04);
+            },
+
+            click() {
+                this.init();
+                this.tone(320, 0.045, 'triangle', 0.09);
+                this.tone(180, 0.06, 'sine', 0.07, 0.01);
+                if (Prefs.haptics && navigator.vibrate) navigator.vibrate(10);
+            },
+
+            heavyThud() {
+                this.init();
+                this.warDrum(48, 0.24);
+                if (Prefs.haptics && navigator.vibrate) navigator.vibrate(20);
+            },
+
+            confirm() {
+                this.init();
+                this.warDrum(68, 0.2);
+                this.tone(220, 0.18, 'triangle', 0.1, 0.06);
+                if (Prefs.haptics && navigator.vibrate) navigator.vibrate(18);
+            },
+
+            warDrum(freq = 58, vol = 0.22) {
+                if (!this.ctx || Prefs.muted) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq * 1.9, now);
+                osc.frequency.exponentialRampToValueAtTime(freq * 0.65, now + 0.28);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+                osc.connect(gain);
+                gain.connect(this.sfxGain);
+                osc.start(now); osc.stop(now + 0.45);
+            },
+
+            violinScreech() {
+                if (!this.ctx || Prefs.muted) return;
+                [1480, 1568, 2217].forEach((f, idx) => {
+                    const now = this.ctx.currentTime + idx * 0.03;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(f, now);
+                    osc.frequency.exponentialRampToValueAtTime(f * 1.07, now + 0.45);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(0.09, now + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+                    osc.connect(gain);
+                    gain.connect(this.sfxGain);
+                    osc.start(now); osc.stop(now + 0.7);
+                });
+            },
+
+            bladeUnsheathe() {
+                if (!this.ctx || Prefs.muted) return;
+                const now = this.ctx.currentTime;
+                const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.45, this.ctx.sampleRate);
+                const d = buf.getChannelData(0);
+                for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+                const filt = this.ctx.createBiquadFilter();
+                filt.type = 'bandpass';
+                filt.frequency.setValueAtTime(1800, now);
+                filt.frequency.exponentialRampToValueAtTime(5200, now + 0.35);
+                filt.Q.value = 9;
+                const g = this.ctx.createGain();
+                g.gain.setValueAtTime(0.18, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+                src.connect(filt); filt.connect(g); g.connect(this.sfxGain);
+                src.start(now);
+            },
+
+            glassHarp() {
+                [523.25, 622.25, 783.99].forEach((f, i) => this.tone(f, 1.3, 'sine', 0.08, i * 0.16));
+            },
+
+            clockTick(vol = 0.09) {
+                this.tone(1150, 0.03, 'square', vol);
+                this.tone(820, 0.025, 'triangle', vol * 0.7, 0.02);
+            },
+
+            doorCreak() {
+                if (!this.ctx || Prefs.muted) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(195, now);
+                osc.frequency.linearRampToValueAtTime(280, now + 0.25);
+                osc.frequency.linearRampToValueAtTime(160, now + 0.55);
+                const filt = this.ctx.createBiquadFilter();
+                filt.type = 'bandpass'; filt.frequency.value = 540; filt.Q.value = 5;
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.11, now + 0.08);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+                osc.connect(filt); filt.connect(gain); gain.connect(this.sfxGain);
+                osc.start(now); osc.stop(now + 0.65);
+            },
+
+            thunder() {
+                if (!this.ctx || Prefs.muted || document.hidden) return;
+                const now = this.ctx.currentTime;
+                const len = Math.floor(this.ctx.sampleRate * 2.4);
+                const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                const d = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) {
+                    const env = Math.pow(1 - i / len, 1.9);
+                    d[i] = (Math.random() * 2 - 1) * env;
+                }
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+                const lp = this.ctx.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.setValueAtTime(950, now);
+                lp.frequency.exponentialRampToValueAtTime(95, now + 2.1);
+                const g = this.ctx.createGain();
+                g.gain.setValueAtTime(0.32, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 2.35);
+                src.connect(lp); lp.connect(g); g.connect(this.ambienceGain);
+                src.start(now);
+            },
+
+            churchBell(freq = 146.83, vol = 0.2) {
+                if (!this.ctx || Prefs.muted) return;
+                [1, 2.0, 2.42, 3.01, 4.18].forEach((ratio, idx) => {
+                    this.tone(freq * ratio, 2.8 - idx * 0.35, 'sine', vol / (idx + 1), 0);
+                });
+            },
+
+            randomCreepySting() {
+                if (Math.random() < 0.5) this.doorCreak();
+                else this.playMusicBoxNote(830.61, 0.08);
+            },
+
+            heartbeat() {
+                this.warDrum(54, 0.18);
+                setTimeout(() => this.warDrum(42, 0.13), 210);
+            },
+
+            startHeartbeat(fast = false) {
+                const targetMs = fast ? 820 : 1850;
+                if (this.heartbeatTimer && this.heartbeatIntervalMs === targetMs) return;
+                this.stopHeartbeat();
+                this.heartbeatIntervalMs = targetMs;
+                this.heartbeat();
+                this.heartbeatTimer = setInterval(() => this.heartbeat(), targetMs);
+            },
+
+            stopHeartbeat() {
+                if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; }
+            },
+
+            roleCue(role) {
+                this.init();
+                if (role === 'mafia') { this.violinScreech(); this.warDrum(46, 0.22); }
+                else if (role === 'doctor') { this.glassHarp(); }
+                else if (role === 'detective') { this.clockTick(0.14); this.tone(293.66, 0.7, 'triangle', 0.11, 0.08); }
+                else { this.churchBell(196, 0.14); }
+            },
+
+            dawn() {
+                this.churchBell(146.83, 0.22);
+                this.thunder();
+            },
+
+            elimination() {
+                this.violinScreech();
+                this.warDrum(44, 0.28);
+                setTimeout(() => this.churchBell(130.81, 0.22), 350);
+            },
+
+            victory(isMafia) {
+                if (isMafia) {
+                    [110, 130.81, 164.81, 220].forEach(f => this.tone(f, 2.6, 'sawtooth', 0.09, 0));
+                    this.violinScreech();
+                } else {
+                    this.churchBell(196, 0.2);
+                    setTimeout(() => this.churchBell(246.94, 0.18), 650);
+                    setTimeout(() => this.churchBell(293.66, 0.2), 1300);
+                }
+            },
+
+            testSting() {
+                this.init();
+                this.violinScreech();
+                this.thunder();
+                this.churchBell(146.83, 0.18);
+            },
+
+            screech() { this.violinScreech(); },
+            startDrone() { this.init(); },
+            stopDrone() {}
+        };
+
+        const HorrorAudio = AudioEngine;
+
+        const Narrator = {
+            speak(key) {
+                if (Prefs.muted || !Prefs.narratorEnabled || Prefs.narratorVol <= 0 || !('speechSynthesis' in window)) return;
+                const text = I18n.dict[I18n.lang].narratorLines[key];
+                if (!text) return;
+                try {
+                    window.speechSynthesis.cancel();
+                    const u = new SpeechSynthesisUtterance(text);
+                    u.lang = I18n.lang === 'ar' ? 'ar-SA' : 'en-US';
+                    u.volume = Math.min(1, Prefs.masterVol * Prefs.narratorVol);
+                    u.rate = 0.82;
+                    u.pitch = 0.65;
+                    window.speechSynthesis.speak(u);
+                } catch (_) {}
+            }
+        };
+
+        /* =========================================================
+           MODULE 5: SPORES / EMBERS & LIGHTNING CANVAS
+        ========================================================= */
+        const SporesCanvas = {
+            canvas: document.getElementById('spores-canvas'),
+            ctx: null,
+            mode: 'night',
+            nextLightningAt: Date.now() + 12000,
+            particles: [],
+            raf: null,
+            init() {
+                if (!this.canvas) return;
+                this.ctx = this.canvas.getContext('2d');
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+                document.addEventListener('visibilitychange', () => {
+                    AudioEngine.syncVolumes();
+                    if (document.hidden) this.stop();
+                    else this.start();
+                });
+                this.start();
+            },
+            resize() {
+                if (!this.canvas) return;
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+                const count = Prefs.lowPerf ? 14 : Math.min(55, Math.floor((this.canvas.width * this.canvas.height) / 26000));
+                this.particles = Array.from({ length: count }, () => ({
+                    x: Math.random() * this.canvas.width,
+                    y: Math.random() * this.canvas.height,
+                    r: Math.random() * 2 + 0.6,
+                    vx: (Math.random() - 0.5) * 0.28,
+                    vy: -Math.random() * 0.35 - 0.08,
+                    red: Math.random() < 0.45,
+                    a: Math.random() * 0.55 + 0.15
+                }));
+            },
+            start() {
+                if (this.raf) return;
+                const loop = () => { this.draw(); this.raf = requestAnimationFrame(loop); };
+                this.raf = requestAnimationFrame(loop);
+            },
+            stop() {
+                if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; }
+            },
+            draw() {
+                if (!this.ctx || !this.canvas) return;
+                const w = this.canvas.width;
+                const h = this.canvas.height;
+                this.ctx.clearRect(0, 0, w, h);
+
+                for (const p of this.particles) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+                    if (p.x < -10) p.x = w + 10;
+                    if (p.x > w + 10) p.x = -10;
+                    this.ctx.beginPath();
+                    this.ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    this.ctx.fillStyle = p.red ? `rgba(224, 22, 43, ${p.a})` : `rgba(217, 210, 197, ${p.a * 0.5})`;
+                    this.ctx.fill();
+                }
+
+                if (this.mode === 'night' && !Prefs.reducedMotion && Date.now() > this.nextLightningAt) {
+                    this.nextLightningAt = Date.now() + 14000 + Math.random() * 18000;
+                    triggerLightning();
+                    AudioEngine.thunder();
+                }
+            }
+        };
+
+        function triggerLightning() {
+            if (Prefs.reducedMotion) return;
+            const elFlash = document.getElementById('lightning-flash');
+            elFlash.classList.remove('flash');
+            void elFlash.offsetWidth;
+            elFlash.classList.add('flash');
+        }
+
+        /* =========================================================
+           MODULE 6: EYELIDS CONTROLLER
+        ========================================================= */
+        const Eyelids = {
+            closed: false,
+            whisperTimer: null,
+            whisperIdx: 0,
+            set(shouldClose, { glow = 'rgba(120, 5, 15, 0.25)', roleTag = '', isDawn = false, wakeRole = null } = {}) {
+                document.documentElement.style.setProperty('--vignette-color', glow);
+                const tagEl = document.getElementById('sleep-role-tag');
+                if (tagEl) {
+                    tagEl.textContent = roleTag;
+                    tagEl.classList.toggle('hidden', !roleTag);
+                }
+                if (shouldClose) {
+                    if (!this.closed) {
+                        this.closed = true;
+                        document.body.classList.remove('eyes-waking');
+                        document.body.classList.add('eyes-closed');
+                        HorrorAudio.startDrone();
+                        HorrorAudio.startHeartbeat(false);
+                        this.startWhispers();
+                    }
+                } else {
+                    if (this.closed) {
+                        this.closed = false;
+                        document.body.classList.remove('eyes-closed');
+                        document.body.classList.add('eyes-waking');
+                        HorrorAudio.stopDrone();
+                        HorrorAudio.stopHeartbeat();
+                        this.stopWhispers();
+                        if (isDawn) { triggerLightning(); HorrorAudio.thunder(); Narrator.speak('dawn'); }
+                        else if (wakeRole) { triggerLightning(); HorrorAudio.roleCue(wakeRole); Narrator.speak(wakeRole); }
+                        setTimeout(() => document.body.classList.remove('eyes-waking'), 1350);
+                    }
+                }
+            },
+            startWhispers() {
+                if (this.whisperTimer) return;
+                const update = () => {
+                    const lines = I18n.t('sleepLines');
+                    const w = document.getElementById('sleep-whisper');
+                    if (!w) return;
+                    w.style.opacity = '0';
+                    setTimeout(() => {
+                        this.whisperIdx = (this.whisperIdx + 1) % lines.length;
+                        w.textContent = lines[this.whisperIdx];
+                        w.style.opacity = '1';
+                    }, 350);
+                };
+                this.whisperTimer = setInterval(update, 4000);
+            },
+            stopWhispers() { if (this.whisperTimer) { clearInterval(this.whisperTimer); this.whisperTimer = null; } }
+        };
+
+        /* =========================================================
+           MODULE 7: RULES & PRESETS
+        ========================================================= */
+        const PRESETS = {
+            classic: { mafiaCount: 1, enableDoctor: true, enableDetective: true, nightDuration: 20, discussionDuration: 90, votingDuration: 45, defenseDuration: 20, verdictDuration: 15, revealOnElim: true, docSelf: true },
+            quick: { mafiaCount: 1, enableDoctor: true, enableDetective: true, nightDuration: 14, discussionDuration: 45, votingDuration: 25, defenseDuration: 15, verdictDuration: 10, revealOnElim: true, docSelf: true },
+            massacre: { mafiaCount: 2, enableDoctor: true, enableDetective: true, nightDuration: 22, discussionDuration: 110, votingDuration: 40, defenseDuration: 25, verdictDuration: 15, revealOnElim: false, docSelf: false }
+        };
+
+        const RulesEngine = {
+            validateLobby(players, s) {
+                const n = players.length;
+                if (n < 4) return { ok: false, reason: I18n.t('needMinPlayers') };
+                if (s.mafiaCount < 1 || s.mafiaCount >= Math.ceil(n / 2)) return { ok: false, reason: I18n.t('tooManyMafia') };
+                if (s.mafiaCount + (s.enableDoctor ? 1 : 0) + (s.enableDetective ? 1 : 0) > n) return { ok: false, reason: I18n.t('tooManyRoles') };
+                return { ok: true, reason: '' };
+            },
+            checkWinner(publicPlayers, roleMap) {
+                let mafia = 0, town = 0;
+                for (const p of publicPlayers) {
+                    if (!p.alive) continue;
+                    if (roleMap[p.uid] === 'mafia') mafia++; else town++;
+                }
+                if (mafia === 0) return 'citizens';
+                if (mafia >= town) return 'mafia';
+                return null;
+            }
+        };
+
+        /* =========================================================
+           MODULE 8: FIREBASE SERVICE (GITHUB PAGES + FIREBASE READY)
+           --> الصق بيانات مشروعك من Firebase Console هنا قبل الرفع على GitHub
+        ========================================================= */
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBkTRR4idjw-vd7_JdaS9CAxZYFZM9bb7s",
+            authDomain: "mafia-5c5ba.firebaseapp.com",
+            projectId: "mafia-5c5ba",
+            storageBucket: "mafia-5c5ba.firebasestorage.app",
+            messagingSenderId: "87754393874",
+            appId: "1:87754393874:web:022184758ffa7f8e264bcb",
+            measurementId: "G-S4ZHBKDV07"
+        };
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'mafia-cursed-v4';
+        const activeFirebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+            ? JSON.parse(__firebase_config)
+            : FIREBASE_CONFIG;
+
+        const FirebaseService = {
+            app: null, auth: null, db: null, user: null,
+            roomUnsub: null, privUnsub: null, actionsUnsub: null, presenceTimer: null,
+
+            isPlaceholderConfig() {
+                return !activeFirebaseConfig
+                    || !activeFirebaseConfig.apiKey
+                    || activeFirebaseConfig.apiKey === 'YOUR_API_KEY'
+                    || activeFirebaseConfig.projectId === 'YOUR_PROJECT_ID';
+            },
+
+            async init() {
+                if (this.isPlaceholderConfig()) {
+                    throw new Error('FIREBASE_SETUP_REQUIRED');
+                }
+                this.app = initializeApp(activeFirebaseConfig);
+                this.auth = getAuth(this.app);
+                this.db = getFirestore(this.app);
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(this.auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(this.auth);
+                }
+                return new Promise((resolve) => {
+                    onAuthStateChanged(this.auth, async (u) => {
+                        if (u) { this.user = u; await this.loadUserPrefs(); resolve(u); }
+                    });
+                });
+            },
+            prefsRef() { return doc(this.db, 'artifacts', appId, 'users', this.user.uid, 'profile', 'prefs'); },
+            roomRef(roomId) { return doc(this.db, 'artifacts', appId, 'public', 'data', 'mafia_rooms', roomId.toUpperCase()); },
+            privatePlayerRef(roomId, uid) { return doc(this.db, 'artifacts', appId, 'public', 'data', 'mafia_rooms', roomId.toUpperCase(), 'privatePlayers', uid); },
+            privateActionsCol(roomId) { return collection(this.db, 'artifacts', appId, 'public', 'data', 'mafia_rooms', roomId.toUpperCase(), 'privateActions'); },
+            privateActionRef(roomId, key) { return doc(this.db, 'artifacts', appId, 'public', 'data', 'mafia_rooms', roomId.toUpperCase(), 'privateActions', key); },
+
+            async loadUserPrefs() {
+                if (!this.user) return;
+                try {
+                    const snap = await getDoc(this.prefsRef());
+                    if (snap.exists()) {
+                        Object.assign(Prefs, snap.data());
+                        localStorage.setItem('mafia_cursed_prefs_v1', JSON.stringify(Prefs));
+                        AudioEngine.syncVolumes();
+                        if (window.updateSoundButtonUI) window.updateSoundButtonUI();
+                    }
+                } catch (_) {}
+            },
+            async saveUserPrefs() {
+                try { localStorage.setItem('mafia_cursed_prefs_v1', JSON.stringify(Prefs)); } catch (_) {}
+                if (!this.user) return;
+                try {
+                    await setDoc(this.prefsRef(), { ...Prefs }, { merge: true });
+                } catch (_) {}
+            }
+        };
+
+        /* =========================================================
+           MODULE 9: MULTIPLAYER STATE MACHINE
+        ========================================================= */
+        const BOT_NAMES_AR = ['الجلاد', 'الدمية', 'المقنّع', 'الغراب', 'سارة', 'عمر', 'ليلى', 'طارق', 'نورة', 'فيصل'];
+        const BOT_NAMES_EN = ['Butcher', 'Doll', 'Hollow', 'Raven', 'Sara', 'Omar', 'Layla', 'Tariq', 'Noura', 'Faisal'];
+
+        const AppState = {
+            roomId: null, room: null, myPrivate: null, privateActions: {},
+            selectedTarget: null, roleCardFlipped: false, lastPhaseKey: '', tickTimer: null,
+
+            isHost() { return this.room && FirebaseService.user && this.room.hostUid === FirebaseService.user.uid; },
+            me() { return this.room?.publicPlayers?.find(p => p.uid === FirebaseService.user?.uid) || null; },
+
+            async createRoom(playerName) {
+                if (!FirebaseService.user) return;
+                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                let code = '';
+                for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+                const now = Date.now();
+                await setDoc(FirebaseService.roomRef(code), {
+                    roomId: code, matchId: 'm_' + now, hostUid: FirebaseService.user.uid,
+                    phase: 'LOBBY', round: 1, preset: 'classic',
+                    publicSettings: { ...PRESETS.classic },
+                    publicPlayers: [{
+                        uid: FirebaseService.user.uid, name: playerName.slice(0, 18), avatarId: Prefs.avatarId,
+                        seat: 1, isBot: false, alive: true, ready: false, lastSeen: now, revealedRole: null
+                    }],
+                    publicEvents: [], phaseEndsAt: null, morningAnnouncement: null,
+                    eliminatedThisPhase: null, publicVotes: {}, accusedUid: null, verdictVotes: {}, revote: false, winner: null, startedAt: null, resolvedKeys: {}, createdAt: now
+                });
+                Prefs.playerName = playerName; Prefs.lastRoomId = code; FirebaseService.saveUserPrefs();
+                this.subscribeRoom(code);
+                UIController.toast(`${I18n.t('codeCopied')}: ${code}`, 'success');
+            },
+
+            async joinRoom(roomId, playerName) {
+                if (!FirebaseService.user) return;
+                const code = roomId.trim().toUpperCase();
+                const ref = FirebaseService.roomRef(code);
+                const snap = await getDoc(ref);
+                if (!snap.exists()) { UIController.toast(I18n.lang === 'ar' ? 'الغرفة غير موجودة' : 'Room not found', 'error'); return; }
+                const data = snap.data();
+                const uid = FirebaseService.user.uid;
+                if (!data.publicPlayers.find(p => p.uid === uid)) {
+                    if (data.phase !== 'LOBBY') { UIController.toast(I18n.lang === 'ar' ? 'اللعبة بدأت بالفعل' : 'Match already started', 'error'); return; }
+                    if (data.publicPlayers.length >= 12) { UIController.toast(I18n.lang === 'ar' ? 'الغرفة ممتلئة' : 'Room is full', 'error'); return; }
+                    const nextSeat = Math.max(0, ...data.publicPlayers.map(p => p.seat)) + 1;
+                    await updateDoc(ref, {
+                        publicPlayers: [...data.publicPlayers, {
+                            uid, name: playerName.slice(0, 18), avatarId: Prefs.avatarId,
+                            seat: nextSeat, isBot: false, alive: true, ready: false, lastSeen: Date.now(), revealedRole: null
+                        }]
+                    });
+                }
+                Prefs.playerName = playerName; Prefs.lastRoomId = code; FirebaseService.saveUserPrefs();
+                this.subscribeRoom(code);
+            },
+
+            subscribeRoom(code) {
+                this.cleanupListeners();
+                this.roomId = code.toUpperCase();
+                const rc = document.getElementById('btn-room-code');
+                rc.classList.remove('hidden'); rc.classList.add('flex');
+                rc.replaceChildren(el('span', { text: this.roomId }), svgNode(UIIcons.copy));
+                const lv = document.getElementById('btn-leave');
+                lv.classList.remove('hidden'); lv.classList.add('flex');
+
+                FirebaseService.roomUnsub = onSnapshot(FirebaseService.roomRef(this.roomId), (snap) => {
+                    if (!snap.exists()) { this.leaveRoom(); return; }
+                    this.room = snap.data();
+                    this.onRoomUpdate();
+                }, () => UIController.setConnStatus('reconnecting'));
+
+                FirebaseService.privUnsub = onSnapshot(FirebaseService.privatePlayerRef(this.roomId, FirebaseService.user.uid), (snap) => {
+                    this.myPrivate = snap.exists() ? snap.data() : null;
+                    UIController.renderCurrent();
+                }, () => {});
+
+                // Filtered strictly to the current player's own actions for Firestore Security Rules compliance
+                const myActionsQuery = query(
+                    FirebaseService.privateActionsCol(this.roomId),
+                    where('uid', '==', FirebaseService.user.uid)
+                );
+                FirebaseService.actionsUnsub = onSnapshot(myActionsQuery, (qs) => {
+                    const map = {};
+                    qs.forEach(d => { map[d.id] = d.data(); });
+                    this.privateActions = map;
+                    if (this.room && (this.room.phase.startsWith('NIGHT_') || this.room.phase === 'VOTING')) {
+                        this.onRoomUpdate();
+                    }
+                }, () => {});
+
+                FirebaseService.presenceTimer = setInterval(() => this.heartbeat(), 15000);
+                this.tickTimer = setInterval(() => this.onTick(), 500);
+            },
+
+            async heartbeat() {
+                if (!this.room || !FirebaseService.user || !navigator.onLine) return;
+                const uid = FirebaseService.user.uid;
+                const now = Date.now();
+                const updated = this.room.publicPlayers.map(p => p.uid === uid ? { ...p, lastSeen: now } : p);
+                const hostP = updated.find(p => p.uid === this.room.hostUid);
+                let newHost = this.room.hostUid;
+                if (hostP && !hostP.isBot && (now - (hostP.lastSeen || now)) > 45000) {
+                    const active = updated.filter(p => !p.isBot && (now - (p.lastSeen || 0)) < 30000);
+                    if (active.length > 0 && active[0].uid === uid) newHost = uid;
+                }
+                try { await updateDoc(FirebaseService.roomRef(this.roomId), { publicPlayers: updated, hostUid: newHost }); } catch (_) {}
+            },
+
+            cleanupListeners() {
+                if (FirebaseService.roomUnsub) { FirebaseService.roomUnsub(); FirebaseService.roomUnsub = null; }
+                if (FirebaseService.privUnsub) { FirebaseService.privUnsub(); FirebaseService.privUnsub = null; }
+                if (FirebaseService.actionsUnsub) { FirebaseService.actionsUnsub(); FirebaseService.actionsUnsub = null; }
+                if (FirebaseService.presenceTimer) { clearInterval(FirebaseService.presenceTimer); FirebaseService.presenceTimer = null; }
+                if (this.tickTimer) { clearInterval(this.tickTimer); this.tickTimer = null; }
+            },
+
+            leaveRoom() {
+                this.cleanupListeners();
+                Eyelids.set(false);
+                document.body.classList.remove('mode-day');
+                this.roomId = null; this.room = null; this.myPrivate = null; this.selectedTarget = null;
+                Prefs.lastRoomId = null; FirebaseService.saveUserPrefs();
+                document.getElementById('btn-room-code').classList.add('hidden');
+                document.getElementById('btn-leave').classList.add('hidden');
+                UIController.renderCurrent();
+            },
+
+            async updateSettings(patch, preset = 'custom') {
+                if (!this.isHost()) return;
+                await updateDoc(FirebaseService.roomRef(this.roomId), { preset, publicSettings: { ...this.room.publicSettings, ...patch } });
+            },
+            async addBot() {
+                if (!this.isHost() || this.room.publicPlayers.length >= 12) return;
+                const names = I18n.lang === 'ar' ? BOT_NAMES_AR : BOT_NAMES_EN;
+                const usedNames = new Set(this.room.publicPlayers.map(p => p.name));
+                const usedAvs = new Set(this.room.publicPlayers.map(p => p.avatarId));
+                const pickName = names.find(n => !usedNames.has(n)) || `Bot ${this.room.publicPlayers.length + 1}`;
+                const pickAv = (HORROR_AVATARS.find(a => !usedAvs.has(a.id)) || HORROR_AVATARS[this.room.publicPlayers.length % HORROR_AVATARS.length]).id;
+                const nextSeat = Math.max(0, ...this.room.publicPlayers.map(p => p.seat)) + 1;
+                await updateDoc(FirebaseService.roomRef(this.roomId), {
+                    publicPlayers: [...this.room.publicPlayers, {
+                        uid: 'bot_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+                        name: pickName, avatarId: pickAv, seat: nextSeat, isBot: true, alive: true, ready: true, lastSeen: Date.now(), revealedRole: null
+                    }]
+                });
+                AudioEngine.doorCreak();
+            },
+            async removePlayer(uid) {
+                if (!this.isHost() || uid === FirebaseService.user.uid) return;
+                await updateDoc(FirebaseService.roomRef(this.roomId), { publicPlayers: this.room.publicPlayers.filter(p => p.uid !== uid) });
+            },
+            async transferHost(uid) {
+                if (!this.isHost() || uid === FirebaseService.user.uid) return;
+                await updateDoc(FirebaseService.roomRef(this.roomId), { hostUid: uid });
+            },
+
+            async startMatch() {
+                if (!this.isHost()) return;
+                const s = this.room.publicSettings;
+                const check = RulesEngine.validateLobby(this.room.publicPlayers, s);
+                if (!check.ok) { UIController.toast(check.reason, 'error'); return; }
+
+                const players = this.room.publicPlayers.map((p, i) => ({ ...p, seat: i + 1, alive: true, ready: p.isBot, revealedRole: null }));
+                const pool = [];
+                for (let i = 0; i < s.mafiaCount; i++) pool.push('mafia');
+                if (s.enableDoctor) pool.push('doctor');
+                if (s.enableDetective) pool.push('detective');
+                while (pool.length < players.length) pool.push('citizen');
+                for (let i = pool.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [pool[i], pool[j]] = [pool[j], pool[i]];
+                }
+
+                const matchId = 'm_' + Date.now();
+                const mafiaUids = players.filter((_, idx) => pool[idx] === 'mafia').map(p => p.uid);
+
+                await Promise.all(players.map((p, idx) => setDoc(FirebaseService.privatePlayerRef(this.roomId, p.uid), {
+                    matchId, role: pool[idx], teammates: pool[idx] === 'mafia' ? mafiaUids.filter(id => id !== p.uid) : [], detectiveHistory: []
+                })));
+
+                await updateDoc(FirebaseService.roomRef(this.roomId), {
+                    matchId, phase: 'ROLE_REVEAL', round: 1, publicPlayers: players, publicEvents: [], publicVotes: {},
+                    accusedUid: null, verdictVotes: {}, revote: false,
+                    morningAnnouncement: null, eliminatedThisPhase: null, winner: null, startedAt: Date.now(), phaseEndsAt: null, resolvedKeys: {}
+                });
+            },
+
+            async markReady() {
+                if (!this.room || !FirebaseService.user) return;
+                const uid = FirebaseService.user.uid;
+                await updateDoc(FirebaseService.roomRef(this.roomId), {
+                    publicPlayers: this.room.publicPlayers.map(p => p.uid === uid ? { ...p, ready: true } : p)
+                });
+            },
+
+            async startNightPhase() {
+                if (!this.isHost()) return;
+                await updateDoc(FirebaseService.roomRef(this.roomId), { phase: 'NIGHT_START', phaseEndsAt: Date.now() + 3500 });
+            },
+
+            async submitNightAction(targetUid) {
+                const me = this.me();
+                if (!me || !me.alive || !this.myPrivate) return;
+                const { matchId, round, phase } = this.room;
+                const key = `${matchId}_${round}_${phase}_${me.uid}`;
+                await setDoc(FirebaseService.privateActionRef(this.roomId, key), { matchId, round, phase, uid: me.uid, targetUid, createdAt: Date.now() });
+                if (phase === 'NIGHT_DETECTIVE' && this.myPrivate.role === 'detective' && targetUid !== 'skip') {
+                    const targetPriv = await getDoc(FirebaseService.privatePlayerRef(this.roomId, targetUid));
+                    const isMafia = targetPriv.exists() && targetPriv.data().role === 'mafia';
+                    const tp = this.room.publicPlayers.find(p => p.uid === targetUid);
+                    const history = [...(this.myPrivate.detectiveHistory || []), { round, targetUid, targetName: tp?.name || '', isMafia }];
+                    await updateDoc(FirebaseService.privatePlayerRef(this.roomId, me.uid), { detectiveHistory: history });
+                }
+                HorrorAudio.confirm();
+                this.selectedTarget = null;
+                UIController.toast(I18n.t('actionLocked'), 'success');
+            },
+
+            async submitVote(targetUid) {
+                const me = this.me();
+                if (!me || !me.alive) return;
+                const { matchId, round, phase } = this.room;
+                const isRevote = !!this.room.revote;
+                const key = `${matchId}_${round}_${phase}_${isRevote ? 'revote_' : ''}${me.uid}`;
+                await setDoc(FirebaseService.privateActionRef(this.roomId, key), { matchId, round, phase, isRevote, uid: me.uid, targetUid, createdAt: Date.now() });
+                await updateDoc(FirebaseService.roomRef(this.roomId), { [`publicVotes.${me.uid}`]: targetUid });
+                HorrorAudio.confirm();
+                this.selectedTarget = null;
+                UIController.toast(I18n.t('voteSubmitted'), 'success');
+            },
+
+            async submitVerdict(choice) {
+                const me = this.me();
+                if (!me || !me.alive || this.room?.phase !== 'VERDICT' || me.uid === this.room.accusedUid) return;
+                await updateDoc(FirebaseService.roomRef(this.roomId), { [`verdictVotes.${me.uid}`]: choice });
+                if (choice === 'execute') AudioEngine.heavyThud();
+                else AudioEngine.confirm();
+                UIController.toast(I18n.t('verdictSubmitted'), 'success');
+            },
+
+            async skipDefenseToVerdict() {
+                if (!this.isHost() || this.room?.phase !== 'DEFENSE') return;
+                await this.advancePhaseIfExpired();
+            },
+
+            onTick() {
+                if (!this.room) return;
+                const rem = this.room.phaseEndsAt ? Math.max(0, Math.ceil((this.room.phaseEndsAt - Date.now()) / 1000)) : 0;
+                const fmt = `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
+                const tMain = document.getElementById('phase-countdown');
+                const tSleep = document.getElementById('sleep-timer');
+                if (tMain) tMain.textContent = fmt;
+                if (tSleep) tSleep.textContent = fmt;
+
+                if (Eyelids.closed && rem > 0) {
+                    AudioEngine.startHeartbeat(rem <= 10);
+                }
+
+                if (this.isHost() && this.room.phaseEndsAt && Date.now() >= this.room.phaseEndsAt) {
+                    this.advancePhaseIfExpired();
+                }
+            },
+
+            async advancePhaseIfExpired() {
+                if (!this.isHost() || !this.room) return;
+                const { matchId, round, phase } = this.room;
+                const revTag = this.room.revote ? '_revote' : '';
+                const idempKey = `${matchId}_${round}_${phase}${revTag}`;
+                if (this.room.resolvedKeys && this.room.resolvedKeys[idempKey]) return;
+
+                const ref = FirebaseService.roomRef(this.roomId);
+                try {
+                    const claimed = await runTransaction(FirebaseService.db, async (tx) => {
+                        const snap = await tx.get(ref);
+                        if (!snap.exists()) return false;
+                        const d = snap.data();
+                        if (d.phase !== phase || d.round !== round || Boolean(d.revote) !== Boolean(this.room.revote) || (d.resolvedKeys && d.resolvedKeys[idempKey])) return false;
+                        tx.update(ref, { [`resolvedKeys.${idempKey}`]: true });
+                        return true;
+                    });
+                    if (!claimed) return;
+                } catch (_) { return; }
+
+                const s = this.room.publicSettings;
+                const nightMs = (s.nightDuration || 20) * 1000;
+
+                if (phase === 'NIGHT_START') {
+                    await this.runBotNightActions('NIGHT_MAFIA');
+                    await updateDoc(ref, { phase: 'NIGHT_MAFIA', phaseEndsAt: Date.now() + nightMs });
+                } else if (phase === 'NIGHT_MAFIA') {
+                    await this.runBotNightActions('NIGHT_DOCTOR');
+                    await updateDoc(ref, { phase: 'NIGHT_DOCTOR', phaseEndsAt: Date.now() + nightMs });
+                } else if (phase === 'NIGHT_DOCTOR') {
+                    await this.runBotNightActions('NIGHT_DETECTIVE');
+                    await updateDoc(ref, { phase: 'NIGHT_DETECTIVE', phaseEndsAt: Date.now() + nightMs });
+                } else if (phase === 'NIGHT_DETECTIVE') {
+                    await this.resolveNight();
+                } else if (phase === 'DISCUSSION') {
+                    await this.startVoting();
+                } else if (phase === 'VOTING') {
+                    await this.resolveVoting();
+                } else if (phase === 'DEFENSE') {
+                    await this.startVerdict();
+                } else if (phase === 'VERDICT') {
+                    await this.resolveVerdict();
+                }
+            },
+
+            async runBotNightActions(targetPhase) {
+                const { matchId, round, publicPlayers } = this.room;
+                const alive = publicPlayers.filter(p => p.alive);
+                for (const p of alive) {
+                    if (!p.isBot) continue;
+                    const ps = await getDoc(FirebaseService.privatePlayerRef(this.roomId, p.uid));
+                    if (!ps.exists()) continue;
+                    const role = ps.data().role;
+                    if (targetPhase === 'NIGHT_MAFIA' && role === 'mafia') {
+                        const targets = alive.filter(t => t.uid !== p.uid);
+                        if (targets.length) {
+                            const pick = targets[Math.floor(Math.random() * targets.length)].uid;
+                            await setDoc(FirebaseService.privateActionRef(this.roomId, `${matchId}_${round}_${targetPhase}_${p.uid}`), { matchId, round, phase: targetPhase, uid: p.uid, targetUid: pick, createdAt: Date.now() });
+                        }
+                    } else if (targetPhase === 'NIGHT_DOCTOR' && role === 'doctor') {
+                        const pick = alive[Math.floor(Math.random() * alive.length)].uid;
+                        await setDoc(FirebaseService.privateActionRef(this.roomId, `${matchId}_${round}_${targetPhase}_${p.uid}`), { matchId, round, phase: targetPhase, uid: p.uid, targetUid: pick, createdAt: Date.now() });
+                    }
+                }
+            },
+            async runBotVotes(isRevote = false) {
+                const { matchId, round, publicPlayers } = this.room;
+                const alive = publicPlayers.filter(p => p.alive);
+                for (const p of alive) {
+                    if (!p.isBot) continue;
+                    const others = alive.filter(t => t.uid !== p.uid);
+                    const pick = (Math.random() < 0.2 || !others.length) ? 'skip' : others[Math.floor(Math.random() * others.length)].uid;
+                    const key = `${matchId}_${round}_VOTING_${isRevote ? 'revote_' : ''}${p.uid}`;
+                    await setDoc(FirebaseService.privateActionRef(this.roomId, key), { matchId, round, phase: 'VOTING', isRevote, uid: p.uid, targetUid: pick, createdAt: Date.now() });
+                    await updateDoc(FirebaseService.roomRef(this.roomId), { [`publicVotes.${p.uid}`]: pick });
+                }
+            },
+
+            async runBotVerdictVotes(accusedUid) {
+                const alive = this.room.publicPlayers.filter(p => p.alive && p.uid !== accusedUid);
+                for (const p of alive) {
+                    if (!p.isBot) continue;
+                    const pick = Math.random() < 0.62 ? 'execute' : 'pardon';
+                    await updateDoc(FirebaseService.roomRef(this.roomId), { [`verdictVotes.${p.uid}`]: pick });
+                }
+            },
+
+            async resolveNight() {
+                const { matchId, round, publicPlayers, publicSettings, publicEvents } = this.room;
+                const actionsSnap = await getDocs(FirebaseService.privateActionsCol(this.roomId));
+                const mafiaVotes = {};
+                let doctorTarget = null;
+                actionsSnap.forEach(d => {
+                    const a = d.data();
+                    if (a.matchId !== matchId || a.round !== round) return;
+                    if (a.phase === 'NIGHT_MAFIA' && a.targetUid !== 'skip') mafiaVotes[a.uid] = a.targetUid;
+                    if (a.phase === 'NIGHT_DOCTOR' && a.targetUid !== 'skip') doctorTarget = a.targetUid;
+                });
+
+                const counts = {};
+                Object.values(mafiaVotes).forEach(tid => { counts[tid] = (counts[tid] || 0) + 1; });
+                let victimUid = null, maxV = 0;
+                for (const [tid, c] of Object.entries(counts)) { if (c > maxV) { maxV = c; victimUid = tid; } }
+
+                const roleMap = {};
+                await Promise.all(publicPlayers.map(async p => {
+                    const ps = await getDoc(FirebaseService.privatePlayerRef(this.roomId, p.uid));
+                    if (ps.exists()) roleMap[p.uid] = ps.data().role;
+                }));
+
+                let killedUid = null;
+                let announcement = I18n.lang === 'ar' ? 'مرّت الليلة بصمت مخيف... لم يُقتل أحد.' : 'The night passed in eerie silence... nobody died.';
+                if (victimUid) {
+                    const v = publicPlayers.find(p => p.uid === victimUid);
+                    if (doctorTarget === victimUid) {
+                        announcement = I18n.lang === 'ar' ? 'هاجم القتلة في الظلام، لكن طبيب الطاعون أنقذ الضحية!' : 'Killers struck in the dark, but the Plague Doctor saved them!';
+                    } else if (v) {
+                        killedUid = victimUid;
+                        announcement = I18n.lang === 'ar' ? `عُثر على جثة "${v.name}" غارقة في الدماء عند الفجر!` : `"${v.name}" was found slain at dawn!`;
+                    }
+                }
+
+                const updatedPlayers = publicPlayers.map(p => p.uid === killedUid ? { ...p, alive: false, revealedRole: publicSettings.revealOnElim ? roleMap[p.uid] : null } : p);
+                const newEvents = [...publicEvents, { round, type: 'dawn', text: announcement }];
+                const winner = RulesEngine.checkWinner(updatedPlayers, roleMap);
+
+                if (winner) {
+                    const allRevealed = updatedPlayers.map(p => ({ ...p, revealedRole: roleMap[p.uid] }));
+                    await updateDoc(FirebaseService.roomRef(this.roomId), { publicPlayers: allRevealed, publicEvents: newEvents, morningAnnouncement: announcement, eliminatedThisPhase: killedUid, phase: 'GAME_OVER', winner, phaseEndsAt: null });
+                } else {
+                    await updateDoc(FirebaseService.roomRef(this.roomId), { publicPlayers: updatedPlayers, publicEvents: newEvents, morningAnnouncement: announcement, eliminatedThisPhase: killedUid, phase: 'DISCUSSION', phaseEndsAt: Date.now() + (publicSettings.discussionDuration || 90) * 1000 });
+                }
+            },
+
+            async extendDiscussion() {
+                if (!this.isHost() || this.room.phase !== 'DISCUSSION') return;
+                await updateDoc(FirebaseService.roomRef(this.roomId), { phaseEndsAt: (this.room.phaseEndsAt || Date.now()) + 30000 });
+            },
+
+            async startVoting() {
+                if (!this.isHost()) return;
+                await updateDoc(FirebaseService.roomRef(this.roomId), { phase: 'VOTING', revote: false, publicVotes: {}, phaseEndsAt: Date.now() + (this.room.publicSettings.votingDuration || 45) * 1000 });
+                await this.runBotVotes(false);
+            },
+
+            async resolveVoting() {
+                const { matchId, round, publicPlayers, publicSettings, publicEvents } = this.room;
+                const isRevote = !!this.room.revote;
+                const actionsSnap = await getDocs(FirebaseService.privateActionsCol(this.roomId));
+                const votes = {};
+                actionsSnap.forEach(d => {
+                    const a = d.data();
+                    if (a.matchId === matchId && a.round === round && a.phase === 'VOTING' && Boolean(a.isRevote) === isRevote) votes[a.uid] = a.targetUid;
+                });
+
+                const counts = {};
+                Object.values(votes).forEach(tid => { counts[tid] = (counts[tid] || 0) + 1; });
+                let topUid = null, topC = 0, tie = false;
+                for (const [tid, c] of Object.entries(counts)) {
+                    if (c > topC) { topC = c; topUid = tid; tie = false; }
+                    else if (c === topC) tie = true;
+                }
+
+                if (topUid && topUid !== 'skip' && !tie) {
+                    if (isRevote) {
+                        const roleMap = {};
+                        await Promise.all(publicPlayers.map(async p => {
+                            const ps = await getDoc(FirebaseService.privatePlayerRef(this.roomId, p.uid));
+                            if (ps.exists()) roleMap[p.uid] = ps.data().role;
+                        }));
+                        const victim = publicPlayers.find(p => p.uid === topUid);
+                        const msg = I18n.lang === 'ar'
+                            ? `الحكم النهائي: أعدمت القرية "${victim?.name || ''}" مباشرة في جولة الإعادة!`
+                            : `Final Judgment: The village executed "${victim?.name || ''}" directly in the revote!`;
+                        const updatedPlayers = publicPlayers.map(p => p.uid === topUid ? { ...p, alive: false, revealedRole: publicSettings.revealOnElim ? roleMap[p.uid] : null } : p);
+                        const newEvents = [...publicEvents, { round, type: 'vote', text: msg }];
+                        const winner = RulesEngine.checkWinner(updatedPlayers, roleMap);
+
+                        if (winner) {
+                            const allRevealed = updatedPlayers.map(p => ({ ...p, revealedRole: roleMap[p.uid] }));
+                            await updateDoc(FirebaseService.roomRef(this.roomId), {
+                                publicPlayers: allRevealed, publicEvents: newEvents, publicVotes: votes,
+                                accusedUid: null, verdictVotes: {}, revote: false, eliminatedThisPhase: topUid,
+                                phase: 'GAME_OVER', winner, phaseEndsAt: null
+                            });
+                        } else {
+                            await updateDoc(FirebaseService.roomRef(this.roomId), {
+                                publicPlayers: updatedPlayers, publicEvents: newEvents, publicVotes: votes,
+                                accusedUid: null, verdictVotes: {}, revote: false, eliminatedThisPhase: topUid,
+                                phase: 'NIGHT_START', round: round + 1, phaseEndsAt: Date.now() + 3500
+                            });
+                        }
+                    } else {
+                        const defSec = publicSettings.defenseDuration || 20;
+                        await updateDoc(FirebaseService.roomRef(this.roomId), {
+                            publicVotes: votes,
+                            accusedUid: topUid,
+                            verdictVotes: {},
+                            phase: 'DEFENSE',
+                            phaseEndsAt: Date.now() + defSec * 1000
+                        });
+                    }
+                } else {
+                    const msg = I18n.lang === 'ar'
+                        ? (isRevote ? 'انتهت جولة الإعادة بالتعادل — لم يُعدم أحد الليلة.' : 'ترددت القرية بالتعادل، لم يُسحب أحد إلى القفص.')
+                        : (isRevote ? 'The revote ended in a tie — nobody was executed.' : 'The village hesitated in a tie. Nobody was put in the cage.');
+                    await updateDoc(FirebaseService.roomRef(this.roomId), {
+                        publicEvents: [...publicEvents, { round, type: 'vote', text: msg }],
+                        publicVotes: votes,
+                        accusedUid: null,
+                        verdictVotes: {},
+                        revote: false,
+                        eliminatedThisPhase: null,
+                        phase: 'NIGHT_START',
+                        round: round + 1,
+                        phaseEndsAt: Date.now() + 3500
+                    });
+                }
+            },
+
+            async startVerdict() {
+                if (!this.isHost() || !this.room) return;
+                const accusedUid = this.room.accusedUid;
+                const verdSec = this.room.publicSettings.verdictDuration || 15;
+                await updateDoc(FirebaseService.roomRef(this.roomId), {
+                    phase: 'VERDICT',
+                    verdictVotes: {},
+                    phaseEndsAt: Date.now() + verdSec * 1000
+                });
+                await this.runBotVerdictVotes(accusedUid);
+            },
+
+            async resolveVerdict() {
+                const { round, publicPlayers, publicSettings, publicEvents, accusedUid } = this.room;
+                const latestSnap = await getDoc(FirebaseService.roomRef(this.roomId));
+                const vVotes = latestSnap.exists() ? (latestSnap.data().verdictVotes || {}) : (this.room.verdictVotes || {});
+
+                let execCount = 0, pardonCount = 0;
+                Object.values(vVotes).forEach(v => {
+                    if (v === 'execute') execCount++;
+                    else if (v === 'pardon') pardonCount++;
+                });
+
+                const roleMap = {};
+                await Promise.all(publicPlayers.map(async p => {
+                    const ps = await getDoc(FirebaseService.privatePlayerRef(this.roomId, p.uid));
+                    if (ps.exists()) roleMap[p.uid] = ps.data().role;
+                }));
+
+                const accused = publicPlayers.find(p => p.uid === accusedUid);
+                let elimUid = null;
+                let msg = I18n.lang === 'ar'
+                    ? `نال "${accused?.name || ''}" العفو وخرج من القفص (${pardonCount} عفو مقابل ${execCount} إعدام) — يُعاد التصويت بنصف المدة لحكم نهائي!`
+                    : `"${accused?.name || ''}" was pardoned (${pardonCount} pardon vs ${execCount} execute) — revote starts at half duration for a final judgment!`;
+
+                if (accused && execCount > pardonCount) {
+                    elimUid = accused.uid;
+                    msg = I18n.lang === 'ar'
+                        ? `نفّذت القرية حكم الإعدام في "${accused.name}" (${execCount} إعدام مقابل ${pardonCount} عفو)!`
+                        : `The village executed "${accused.name}" (${execCount} execute vs ${pardonCount} pardon)!`;
+                }
+
+                const newEvents = [...publicEvents, { round, type: 'vote', text: msg }];
+
+                if (!elimUid) {
+                    const halfVotingSec = Math.max(10, Math.ceil((publicSettings.votingDuration || 45) / 2));
+                    await updateDoc(FirebaseService.roomRef(this.roomId), {
+                        publicEvents: newEvents,
+                        accusedUid: null,
+                        verdictVotes: {},
+                        publicVotes: {},
+                        revote: true,
+                        eliminatedThisPhase: null,
+                        phase: 'VOTING',
+                        phaseEndsAt: Date.now() + halfVotingSec * 1000
+                    });
+                    await this.runBotVotes(true);
+                    return;
+                }
+
+                const updatedPlayers = publicPlayers.map(p => p.uid === elimUid ? { ...p, alive: false, revealedRole: publicSettings.revealOnElim ? roleMap[p.uid] : null } : p);
+                const winner = RulesEngine.checkWinner(updatedPlayers, roleMap);
+
+                if (winner) {
+                    const allRevealed = updatedPlayers.map(p => ({ ...p, revealedRole: roleMap[p.uid] }));
+                    await updateDoc(FirebaseService.roomRef(this.roomId), {
+                        publicPlayers: allRevealed, publicEvents: newEvents, accusedUid: null, verdictVotes: {}, revote: false,
+                        eliminatedThisPhase: elimUid, phase: 'GAME_OVER', winner, phaseEndsAt: null
+                    });
+                } else {
+                    await updateDoc(FirebaseService.roomRef(this.roomId), {
+                        publicPlayers: updatedPlayers, publicEvents: newEvents, accusedUid: null, verdictVotes: {}, revote: false,
+                        eliminatedThisPhase: elimUid, phase: 'NIGHT_START', round: round + 1, phaseEndsAt: Date.now() + 3500
+                    });
+                }
+            },
+
+            async returnToLobby() {
+                if (!this.isHost()) return;
+                const reset = this.room.publicPlayers.map(p => ({ ...p, alive: true, ready: p.isBot, revealedRole: null }));
+                await updateDoc(FirebaseService.roomRef(this.roomId), {
+                    phase: 'LOBBY', round: 1, publicPlayers: reset, publicEvents: [], publicVotes: {},
+                    accusedUid: null, verdictVotes: {}, revote: false,
+                    winner: null, morningAnnouncement: null, eliminatedThisPhase: null, phaseEndsAt: null
+                });
+            },
+
+            onRoomUpdate() {
+                if (!this.room) return;
+                const { phase, round } = this.room;
+                const phaseKey = `${phase}_${round}_${this.room.revote ? 'r' : 'n'}`;
+                const isNew = phaseKey !== this.lastPhaseKey;
+                if (isNew) { this.lastPhaseKey = phaseKey; this.selectedTarget = null; this.roleCardFlipped = false; }
+
+                const isDayMode = phase === 'DISCUSSION' || phase === 'VOTING' || phase === 'DEFENSE' || phase === 'VERDICT';
+                document.body.classList.toggle('mode-day', isDayMode);
+                SporesCanvas.mode = isDayMode ? 'day' : 'night';
+
+                if (isNew) {
+                    if (phase === 'LOBBY') AudioEngine.setPhaseMusic('lobby');
+                    else if (phase === 'ROLE_REVEAL') AudioEngine.setPhaseMusic('role_reveal');
+                    else if (phase === 'NIGHT_START') { AudioEngine.setPhaseMusic('night'); Narrator.speak('night'); }
+                    else if (phase === 'DISCUSSION') {
+                        AudioEngine.setPhaseMusic('dawn');
+                        if (this.room.eliminatedThisPhase) {
+                            const victim = this.room.publicPlayers.find(p => p.uid === this.room.eliminatedThisPhase);
+                            if (victim) UIController.showCrimeScene(victim, this.room.morningAnnouncement);
+                        }
+                    } else if (phase === 'VOTING') {
+                        if (this.room.revote) { triggerLightning(); AudioEngine.churchBell(146.83, 0.2); }
+                        AudioEngine.setPhaseMusic('voting');
+                        Narrator.speak(this.room.revote ? 'revote' : 'voting');
+                    } else if (phase === 'DEFENSE') {
+                        triggerLightning();
+                        AudioEngine.elimination();
+                        Narrator.speak('defense');
+                    } else if (phase === 'VERDICT') {
+                        AudioEngine.setPhaseMusic('voting');
+                        Narrator.speak('verdict');
+                    } else if (phase === 'GAME_OVER') {
+                        AudioEngine.victory(this.room.winner === 'mafia');
+                        Narrator.speak('gameover');
+                    }
+                }
+
+                const me = this.me();
+                const isNight = phase.startsWith('NIGHT_');
+                if (isNight && me) {
+                    const role = this.myPrivate?.role;
+                    const myActionKey = `${this.room.matchId}_${round}_${phase}_${me.uid}`;
+                    const alreadyActed = !!this.privateActions[myActionKey];
+                    const wakeMafia = phase === 'NIGHT_MAFIA' && me.alive && role === 'mafia' && !alreadyActed;
+                    const wakeDoctor = phase === 'NIGHT_DOCTOR' && me.alive && role === 'doctor' && !alreadyActed;
+                    const wakeDetective = phase === 'NIGHT_DETECTIVE' && me.alive && role === 'detective';
+
+                    if (wakeMafia) { AudioEngine.setPhaseMusic('mafia'); Eyelids.set(false, { glow: 'rgba(224, 22, 43, 0.45)', wakeRole: 'mafia' }); }
+                    else if (wakeDoctor) { AudioEngine.setPhaseMusic('doctor'); Eyelids.set(false, { glow: 'rgba(58, 143, 92, 0.38)', wakeRole: 'doctor' }); }
+                    else if (wakeDetective) { AudioEngine.setPhaseMusic('detective'); Eyelids.set(false, { glow: 'rgba(196, 139, 40, 0.38)', wakeRole: 'detective' }); }
+                    else { AudioEngine.setPhaseMusic('night'); Eyelids.set(true, { glow: 'rgba(0,0,0,0.8)', roleTag: me.alive ? (role ? I18n.role(role).name : '') : I18n.t('spectator') }); }
+                } else {
+                    const glowColor = (phase === 'DEFENSE' || phase === 'VERDICT')
+                        ? 'rgba(224, 22, 43, 0.52)'
+                        : (phase === 'DISCUSSION' ? 'rgba(184, 15, 30, 0.25)' : 'rgba(120, 5, 15, 0.25)');
+                    Eyelids.set(false, { glow: glowColor, isDawn: isNew && phase === 'DISCUSSION' });
+                }
+                UIController.renderCurrent();
+            }
+        };
+
+        /* =========================================================
+           MODULE 10: UI CONTROLLER
+        ========================================================= */
+        const UIController = {
+            crimeTimer: null,
+            showCrimeScene(victim, announcement) {
+                const overlay = document.getElementById('crime-scene-overlay');
+                if (!overlay) return;
+                if (this.crimeTimer) { clearTimeout(this.crimeTimer); this.crimeTimer = null; }
+
+                triggerLightning();
+                AudioEngine.thunder();
+                AudioEngine.elimination();
+
+                const bloodSplatterSvg = `<svg viewBox="0 0 120 120" class="blood-splatter-anim absolute -inset-3 w-[calc(100%+1.5rem)] h-[calc(100%+1.5rem)] pointer-events-none" fill="none">
+                    <path d="M58 22 C74 16 94 34 86 52 C102 62 94 88 74 84 C68 102 44 100 42 82 C22 84 18 58 34 48 C26 30 44 14 58 22 Z" fill="#B80F1E" opacity="0.72"/>
+                    <circle cx="22" cy="30" r="6" fill="#E0162B" opacity="0.85"/>
+                    <circle cx="100" cy="40" r="5" fill="#E0162B" opacity="0.85"/>
+                    <circle cx="92" cy="96" r="7" fill="#B80F1E" opacity="0.82"/>
+                    <path d="M54 84 L52 114 C52 117 57 117 57 114 L58 84 Z" fill="#E0162B" opacity="0.88"/>
+                    <path d="M72 80 L71 106 C71 109 75 109 75 106 L75 80 Z" fill="#B80F1E" opacity="0.85"/>
+                </svg>`;
+
+                const dismiss = () => {
+                    overlay.classList.remove('active');
+                    if (this.crimeTimer) { clearTimeout(this.crimeTimer); this.crimeTimer = null; }
+                };
+
+                const card = el('div', {
+                    class: 'crime-card horror-panel-solid max-w-sm w-full rounded-3xl p-6 text-center border-2 border-[#E0162B] space-y-4 relative overflow-hidden'
+                }, [
+                    el('div', { class: 'text-[11px] font-black tracking-[0.2em] uppercase text-[#E0162B] horror-flicker', text: I18n.t('crimeSceneBadge') }),
+                    el('div', { class: 'relative inline-flex items-center justify-center my-2' }, [
+                        svgNode(HorrorArt.avatar(victim.avatarId, false, 'w-28 h-28')),
+                        svgNode(bloodSplatterSvg)
+                    ]),
+                    el('h3', { class: 'text-2xl font-black text-[#D9D2C5]', text: victim.name }),
+                    victim.revealedRole ? el('div', { class: 'inline-block px-3 py-1 rounded-full bg-[#B80F1E]/30 border border-[#E0162B]/60 text-xs font-bold text-[#E0162B]', text: I18n.role(victim.revealedRole).name }) : null,
+                    el('p', { class: 'text-xs sm:text-sm text-[#D9D2C5]/85 leading-relaxed', text: announcement || '' }),
+                    el('button', {
+                        class: 'btn-blood w-full py-2.5 rounded-xl text-xs font-black',
+                        text: I18n.t('crimeSceneReturn'),
+                        onClick: () => { AudioEngine.click(); dismiss(); }
+                    })
+                ]);
+
+                overlay.replaceChildren(card);
+                overlay.classList.add('active');
+                this.crimeTimer = setTimeout(dismiss, 5200);
+            },
+
+            toast(msg, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const border = type === 'error' ? 'border-[#E0162B]' : type === 'success' ? 'border-[#3A8F5C]' : 'border-[#C48B28]/60';
+                const node = el('div', { class: `pointer-events-auto px-4 py-3 rounded-xl bg-[#110A0D]/95 border ${border} text-[#D9D2C5] text-xs sm:text-sm font-bold shadow-2xl`, text: msg });
+                container.appendChild(node);
+                setTimeout(() => { node.style.opacity = '0'; setTimeout(() => node.remove(), 300); }, 3000);
+            },
+            setConnStatus(status) {
+                const dot = document.getElementById('conn-dot');
+                const lbl = document.getElementById('conn-label');
+                const banner = document.getElementById('offline-banner');
+                if (status === 'offline') { dot.className = 'w-2 h-2 rounded-full bg-[#E0162B]'; lbl.textContent = I18n.t('offline'); banner.textContent = I18n.t('offline'); banner.classList.remove('hidden'); }
+                else if (status === 'reconnecting') { dot.className = 'w-2 h-2 rounded-full bg-[#C48B28] animate-pulse'; lbl.textContent = I18n.t('reconnecting'); banner.classList.add('hidden'); }
+                else { dot.className = 'w-2 h-2 rounded-full bg-[#3A8F5C]'; lbl.textContent = I18n.t('connected'); banner.classList.add('hidden'); }
+            },
+            async copyText(text, successMsg) {
+                try {
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        await navigator.clipboard.writeText(text);
+                        this.toast(successMsg, 'success');
+                        return;
+                    }
+                } catch (_) {}
+                const inp = document.createElement('input');
+                inp.value = text; document.body.appendChild(inp); inp.select();
+                try { document.execCommand('copy'); this.toast(successMsg, 'success'); } catch (_) {}
+                inp.remove();
+            },
+
+            renderCurrent() {
+                const root = document.getElementById('screen-root');
+                if (!AppState.room) { this.renderHome(root); return; }
+                const p = AppState.room.phase;
+                if (p === 'LOBBY') this.renderLobby(root);
+                else if (p === 'ROLE_REVEAL') this.renderRoleReveal(root);
+                else if (p === 'GAME_OVER') this.renderGameOver(root);
+                else this.renderGameTableScreen(root);
+            },
+
+            /* --- SCREEN 1: HORROR HOME + 12 AVATAR PICKER --- */
+            renderHome(root) {
+                const params = new URLSearchParams(window.location.search);
+                const inviteCode = params.get('room') || '';
+
+                const nameInput = el('input', {
+                    type: 'text', maxlength: 18, value: Prefs.playerName || '',
+                    placeholder: I18n.t('namePlaceholder'),
+                    class: 'w-full px-4 py-3 rounded-xl bg-[#050406]/90 border border-[#B80F1E]/40 focus:border-[#E0162B] text-[#D9D2C5] placeholder-[#786E70] text-sm font-bold'
+                });
+                const codeInput = el('input', {
+                    type: 'text', maxlength: 4, value: inviteCode.toUpperCase(), placeholder: 'XXXX',
+                    class: 'w-2/5 px-3 py-3 rounded-xl bg-[#050406]/90 border border-[#B80F1E]/40 focus:border-[#E0162B] text-center font-mono tracking-[0.25em] uppercase text-[#E0162B] text-base font-bold'
+                });
+
+                const avatarPicker = el('div', { class: 'grid grid-cols-4 sm:grid-cols-6 gap-2' },
+                    HORROR_AVATARS.map(av => {
+                        const selected = Prefs.avatarId === av.id;
+                        return el('button', {
+                            type: 'button',
+                            title: I18n.lang === 'ar' ? av.ar : av.en,
+                            class: `p-1.5 rounded-xl border flex flex-col items-center gap-1 transition ${selected ? 'bg-[#B80F1E]/25 border-[#E0162B] scale-105 shadow-lg' : 'bg-[#080507]/80 border-white/10 hover:border-[#B80F1E]/60'}`,
+                            onClick: () => {
+                                HorrorAudio.click();
+                                Prefs.avatarId = av.id;
+                                FirebaseService.saveUserPrefs();
+                                this.renderCurrent();
+                            }
+                        }, [
+                            svgNode(HorrorArt.avatar(av.id, true, 'w-11 h-11')),
+                            el('span', { class: 'text-[10px] text-[#D9D2C5] truncate w-full text-center', text: I18n.lang === 'ar' ? av.ar : av.en })
+                        ]);
+                    })
+                );
+
+                const reconnectBanner = Prefs.lastRoomId ? el('div', {
+                    class: 'horror-panel rounded-2xl p-4 flex items-center justify-between gap-3 border-[#E0162B]/55 mb-4'
+                }, [
+                    el('div', {}, [
+                        el('div', { class: 'text-xs text-[#E0162B] font-bold', text: I18n.t('reconnectTitle') }),
+                        el('div', { class: 'text-sm font-mono font-bold text-[#D9D2C5]', text: Prefs.lastRoomId })
+                    ]),
+                    el('button', {
+                        class: 'btn-lantern px-4 py-2 rounded-xl text-xs font-black',
+                        text: I18n.t('reconnectBtn'),
+                        onClick: () => { HorrorAudio.click(); AppState.joinRoom(Prefs.lastRoomId, nameInput.value.trim() || Prefs.playerName || 'Survivor'); }
+                    })
+                ]) : null;
+
+                const wrap = el('div', { class: 'max-w-xl w-full mx-auto my-auto py-3 fade-up' }, [
+                    el('div', { class: 'text-center mb-5' }, [
+                        el('h1', { class: 'text-3xl sm:text-5xl font-black text-[#E0162B] horror-flicker', text: I18n.t('brand') }),
+                        el('p', { class: 'font-creep text-sm sm:text-base text-[#C48B28] tracking-widest mt-1', text: 'THE CURSED VILLAGE • +18' }),
+                        el('p', { class: 'text-xs sm:text-sm text-[#D9D2C5]/80 mt-2', text: I18n.t('tagline') })
+                    ]),
+                    reconnectBanner,
+                    el('div', { class: 'horror-panel rounded-3xl p-5 sm:p-6 space-y-5' }, [
+                        el('div', {}, [
+                            el('label', { class: 'block text-xs font-bold text-[#C48B28] mb-1.5', text: I18n.t('yourName') }),
+                            nameInput
+                        ]),
+                        el('div', {}, [
+                            el('label', { class: 'block text-xs font-bold text-[#C48B28] mb-2', text: I18n.t('chooseAvatar') }),
+                            avatarPicker
+                        ]),
+                        el('button', {
+                            class: 'btn-blood w-full py-3.5 rounded-xl font-black text-base',
+                            text: I18n.t('createRoom'),
+                            onClick: () => {
+                                HorrorAudio.confirm();
+                                const n = nameInput.value.trim();
+                                if (!n) { this.toast(I18n.t('namePlaceholder'), 'error'); nameInput.focus(); return; }
+                                AppState.createRoom(n);
+                            }
+                        }),
+                        el('div', { class: 'flex gap-2' }, [
+                            codeInput,
+                            el('button', {
+                                class: 'btn-crypt flex-1 py-3 rounded-xl font-bold text-sm',
+                                text: I18n.t('joinRoom'),
+                                onClick: () => {
+                                    HorrorAudio.click();
+                                    const n = nameInput.value.trim();
+                                    const c = codeInput.value.trim();
+                                    if (!n) { this.toast(I18n.t('namePlaceholder'), 'error'); nameInput.focus(); return; }
+                                    if (c.length < 4) { this.toast(I18n.t('roomCode'), 'error'); codeInput.focus(); return; }
+                                    AppState.joinRoom(c, n);
+                                }
+                            })
+                        ]),
+                        el('div', { class: 'flex items-center justify-center gap-4 pt-1' }, [
+                            el('button', { class: 'text-xs text-[#786E70] hover:text-[#E0162B] font-bold', text: I18n.t('howToPlay'), onClick: () => this.openHowToPlay() }),
+                            el('span', { class: 'text-white/15', text: '•' }),
+                            el('button', { class: 'text-xs text-[#786E70] hover:text-[#E0162B] font-bold', text: I18n.t('settings'), onClick: () => this.openSettings() })
+                        ])
+                    ])
+                ]);
+                root.replaceChildren(wrap);
+            },
+
+            /* --- SCREEN 2: CURSED LOBBY --- */
+            renderLobby(root) {
+                const room = AppState.room;
+                const host = AppState.isHost();
+                const s = room.publicSettings;
+                const validation = RulesEngine.validateLobby(room.publicPlayers, s);
+                const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${room.roomId}`;
+
+                const playersGrid = el('div', { class: 'grid grid-cols-2 sm:grid-cols-3 gap-2.5' },
+                    room.publicPlayers.map(p => el('div', {
+                        class: 'char-alive p-3 rounded-2xl bg-[#0A0507]/90 border border-[#B80F1E]/30 flex flex-col items-center text-center gap-1.5'
+                    }, [
+                        svgNode(HorrorArt.avatar(p.avatarId, true, 'w-14 h-14')),
+                        el('div', { class: 'text-xs sm:text-sm font-bold text-[#D9D2C5] truncate w-full', text: p.name }),
+                        el('div', { class: 'flex items-center gap-1 text-[10px] text-[#786E70]' }, [
+                            p.uid === room.hostUid ? svgNode(UIIcons.crown) : null,
+                            el('span', { text: p.uid === room.hostUid ? I18n.t('host') : (p.isBot ? I18n.t('bot') : `#${p.seat}`) })
+                        ]),
+                        host && p.uid !== FirebaseService.user.uid ? el('div', { class: 'flex gap-1 mt-1' }, [
+                            !p.isBot ? el('button', { class: 'px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[10px] text-[#C48B28]', text: I18n.t('makeHost'), onClick: () => AppState.transferHost(p.uid) }) : null,
+                            el('button', { class: 'px-2 py-0.5 rounded bg-[#B80F1E]/25 hover:bg-[#B80F1E]/50 text-[10px] text-[#F4EFE6]', text: I18n.t('kick'), onClick: () => AppState.removePlayer(p.uid) })
+                        ]) : null
+                    ]))
+                );
+
+                const presetsBar = el('div', { class: 'grid grid-cols-3 gap-1.5 bg-[#050406] p-1 rounded-xl border border-white/10' },
+                    ['classic', 'quick', 'massacre'].map(k => el('button', {
+                        disabled: !host,
+                        class: `py-2 rounded-lg text-xs font-bold transition ${room.preset === k ? 'bg-[#B80F1E] text-white' : 'text-[#786E70] hover:text-[#D9D2C5]'}`,
+                        text: I18n.t('preset' + k[0].toUpperCase() + k.slice(1)),
+                        onClick: () => { HorrorAudio.click(); AppState.updateSettings(PRESETS[k], k); }
+                    }))
+                );
+
+                const timerRow = (label, key, min, max, step, fallback) => {
+                    const val = s[key] ?? fallback;
+                    const adjust = (delta) => {
+                        if (!host) return;
+                        const next = Math.max(min, Math.min(max, val + delta));
+                        if (next !== val) {
+                            HorrorAudio.click();
+                            AppState.updateSettings({ [key]: next });
+                        }
+                    };
+                    return el('div', { class: 'flex items-center justify-between gap-2' }, [
+                        el('span', { class: 'text-[#D9D2C5]/90', text: label }),
+                        el('div', { class: 'flex items-center gap-1.5' }, [
+                            el('button', {
+                                disabled: !host || val <= min,
+                                class: 'w-7 h-7 rounded-lg bg-[#050406] border border-white/10 hover:border-[#E0162B]/60 text-[#D9D2C5] font-black text-sm disabled:opacity-35',
+                                text: '−',
+                                onClick: () => adjust(-step)
+                            }),
+                            el('span', {
+                                class: 'w-12 text-center font-mono font-bold text-[#C48B28]',
+                                text: `${val}${I18n.t('secUnit')}`
+                            }),
+                            el('button', {
+                                disabled: !host || val >= max,
+                                class: 'w-7 h-7 rounded-lg bg-[#050406] border border-white/10 hover:border-[#E0162B]/60 text-[#D9D2C5] font-black text-sm disabled:opacity-35',
+                                text: '+',
+                                onClick: () => adjust(step)
+                            })
+                        ])
+                    ]);
+                };
+
+                const wrap = el('div', { class: 'grid grid-cols-1 lg:grid-cols-12 gap-5 fade-up' }, [
+                    el('div', { class: 'lg:col-span-7 horror-panel rounded-3xl p-5 space-y-4' }, [
+                        el('div', { class: 'flex flex-wrap items-center justify-between gap-2' }, [
+                            el('h2', { class: 'text-lg font-black text-[#D9D2C5]', text: `${I18n.t('players')} (${room.publicPlayers.length}/12)` }),
+                            el('button', { class: 'btn-crypt px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5', onClick: () => this.copyText(inviteUrl, I18n.t('inviteCopied')) }, [svgNode(UIIcons.copy), el('span', { text: I18n.t('copyInvite') })])
+                        ]),
+                        playersGrid,
+                        host ? el('button', { class: 'btn-crypt w-full py-2.5 rounded-xl text-xs font-bold text-[#E0162B]', text: `+ ${I18n.t('addBot')}`, onClick: () => { HorrorAudio.click(); AppState.addBot(); } }) : null
+                    ]),
+                    el('div', { class: 'lg:col-span-5 horror-panel rounded-3xl p-5 space-y-4 h-fit' }, [
+                        el('h3', { class: 'text-base font-black text-[#E0162B]', text: I18n.t('roomRules') }),
+                        presetsBar,
+                        el('div', { class: 'space-y-2.5 text-xs' }, [
+                            el('div', { class: 'flex items-center justify-between' }, [
+                                el('span', { class: 'text-[#D9D2C5]', text: I18n.t('mafiaCount') }),
+                                el('div', { class: 'flex gap-1' }, [1, 2, 3].map(n => el('button', {
+                                    disabled: !host,
+                                    class: `w-8 h-8 rounded-lg font-black ${s.mafiaCount === n ? 'bg-[#B80F1E] text-white' : 'bg-[#050406] text-[#786E70]'}`,
+                                    text: n, onClick: () => { HorrorAudio.click(); AppState.updateSettings({ mafiaCount: n }); }
+                                })))
+                            ]),
+                            el('div', { class: 'flex items-center justify-between' }, [
+                                el('span', { class: 'text-[#D9D2C5]', text: I18n.t('doctor') }),
+                                el('button', { disabled: !host, class: `px-3 py-1 rounded-lg font-bold ${s.enableDoctor ? 'bg-[#3A8F5C]/25 text-[#D9D2C5] border border-[#3A8F5C]' : 'bg-[#050406] text-[#786E70]'}`, text: s.enableDoctor ? I18n.t('enabled') : I18n.t('disabled'), onClick: () => { HorrorAudio.click(); AppState.updateSettings({ enableDoctor: !s.enableDoctor }); } })
+                            ]),
+                            el('div', { class: 'flex items-center justify-between' }, [
+                                el('span', { class: 'text-[#D9D2C5]', text: I18n.t('detective') }),
+                                el('button', { disabled: !host, class: `px-3 py-1 rounded-lg font-bold ${s.enableDetective ? 'bg-[#C48B28]/25 text-[#C48B28] border border-[#C48B28]' : 'bg-[#050406] text-[#786E70]'}`, text: s.enableDetective ? I18n.t('enabled') : I18n.t('disabled'), onClick: () => { HorrorAudio.click(); AppState.updateSettings({ enableDetective: !s.enableDetective }); } })
+                            ])
+                        ]),
+                        el('div', { class: 'pt-3 border-t border-white/10 space-y-2 text-xs' }, [
+                            el('div', { class: 'text-[11px] font-black text-[#C48B28] mb-1.5', text: I18n.t('timersTitle') }),
+                            timerRow(I18n.t('nightDuration'), 'nightDuration', 10, 45, 2, 20),
+                            timerRow(I18n.t('discussionDuration'), 'discussionDuration', 30, 240, 15, 90),
+                            timerRow(I18n.t('votingDuration'), 'votingDuration', 15, 90, 5, 45),
+                            timerRow(I18n.t('defenseDuration'), 'defenseDuration', 10, 60, 5, 20),
+                            timerRow(I18n.t('verdictDuration'), 'verdictDuration', 10, 45, 5, 15)
+                        ]),
+                        el('div', { class: 'pt-3 border-t border-white/10 space-y-2 text-xs' }, [
+                            el('div', { class: 'text-[11px] font-black text-[#C48B28] mb-1.5', text: I18n.t('extraRulesTitle') }),
+                            el('div', { class: 'flex items-center justify-between' }, [
+                                el('span', { class: 'text-[#D9D2C5]/90', text: I18n.t('revealOnElim') }),
+                                el('button', { disabled: !host, class: `px-3 py-1 rounded-lg font-bold ${s.revealOnElim ? 'bg-[#B80F1E]/30 text-[#F4EFE6] border border-[#E0162B]/60' : 'bg-[#050406] text-[#786E70]'}`, text: s.revealOnElim ? I18n.t('enabled') : I18n.t('disabled'), onClick: () => { HorrorAudio.click(); AppState.updateSettings({ revealOnElim: !s.revealOnElim }); } })
+                            ]),
+                            el('div', { class: 'flex items-center justify-between' }, [
+                                el('span', { class: 'text-[#D9D2C5]/90', text: I18n.t('docSelf') }),
+                                el('button', { disabled: !host, class: `px-3 py-1 rounded-lg font-bold ${s.docSelf ? 'bg-[#3A8F5C]/25 text-[#D9D2C5] border border-[#3A8F5C]' : 'bg-[#050406] text-[#786E70]'}`, text: s.docSelf ? I18n.t('enabled') : I18n.t('disabled'), onClick: () => { HorrorAudio.click(); AppState.updateSettings({ docSelf: !s.docSelf }); } })
+                            ])
+                        ]),
+                        !validation.ok ? el('div', { class: 'p-3 rounded-xl bg-[#B80F1E]/20 border border-[#E0162B]/50 text-xs text-[#F4EFE6]', text: validation.reason }) : null,
+                        host ? el('button', {
+                            disabled: !validation.ok,
+                            class: 'btn-blood w-full py-3.5 rounded-xl font-black text-base',
+                            text: I18n.t('startGame'),
+                            onClick: () => { HorrorAudio.screech(); triggerLightning(); AppState.startMatch(); }
+                        }) : el('div', { class: 'py-3 rounded-xl bg-[#050406]/80 border border-white/10 text-center text-xs text-[#786E70]', text: I18n.t('waitingHost') })
+                    ])
+                ]);
+                root.replaceChildren(wrap);
+            },
+
+            /* --- SCREEN 3: COLLECTIBLE 3D HORROR ROLE CARD --- */
+            renderRoleReveal(root) {
+                const me = AppState.me();
+                const priv = AppState.myPrivate;
+                if (!me || !priv) return;
+                const roleMeta = I18n.role(priv.role);
+                const readyCount = AppState.room.publicPlayers.filter(p => p.ready).length;
+                const teammates = (priv.teammates || []).map(uid => AppState.room.publicPlayers.find(p => p.uid === uid)?.name).filter(Boolean);
+
+                const cardInner = el('div', { class: `role-card-inner ${AppState.roleCardFlipped ? 'flipped' : ''}` }, [
+                    el('div', { class: 'role-card-face horror-panel-solid border-2 border-[#B80F1E]/60 flex flex-col items-center justify-center p-6 text-center' }, [
+                        el('div', { class: 'w-16 h-16 rounded-2xl bg-[#1C0D12] border border-[#E0162B]/50 flex items-center justify-center mb-4' }, [svgNode(HorrorArt.logo)]),
+                        el('h3', { class: 'text-lg font-black text-[#E0162B]', text: I18n.t('tapToReveal') }),
+                        el('p', { class: 'text-xs text-[#786E70] mt-2', text: I18n.t('keepSecret') })
+                    ]),
+                    el('div', { class: 'role-card-face role-card-back horror-panel-solid border-2 border-[#E0162B] flex flex-col items-center justify-center p-5 text-center' }, [
+                        svgNode(HorrorArt.roleCardArt(priv.role)),
+                        el('div', { class: 'text-[11px] uppercase tracking-widest text-[#C48B28] font-bold mt-2', text: roleMeta.team }),
+                        el('h3', { class: 'text-2xl font-black text-[#D9D2C5] mt-0.5', text: roleMeta.name }),
+                        el('p', { class: 'text-xs text-[#D9D2C5]/85 mt-2', text: roleMeta.obj }),
+                        el('p', { class: 'text-xs text-[#E0162B] font-bold mt-1.5', text: roleMeta.ability }),
+                        teammates.length ? el('div', { class: 'mt-3 px-3 py-1.5 rounded-xl bg-[#B80F1E]/25 border border-[#E0162B]/60 text-xs text-white w-full', text: `${I18n.t('teammates')}: ${teammates.join('، ')}` }) : null
+                    ])
+                ]);
+
+                const cardBtn = el('button', {
+                    class: 'perspective-1200 w-full max-w-xs h-80 mx-auto block',
+                    onClick: () => {
+                        AppState.roleCardFlipped = !AppState.roleCardFlipped;
+                        if (AppState.roleCardFlipped) HorrorAudio.roleCue(priv.role);
+                        cardInner.classList.toggle('flipped', AppState.roleCardFlipped);
+                    }
+                }, [cardInner]);
+
+                const wrap = el('div', { class: 'max-w-md w-full mx-auto my-auto text-center space-y-5 fade-up' }, [
+                    cardBtn,
+                    el('div', { class: 'space-y-2.5 max-w-xs mx-auto' }, [
+                        !me.ready ? el('button', { class: 'btn-lantern w-full py-3 rounded-xl font-black text-sm', text: I18n.t('imReady'), onClick: () => { HorrorAudio.confirm(); AppState.markReady(); } })
+                            : el('div', { class: 'py-2.5 rounded-xl bg-[#3A8F5C]/25 border border-[#3A8F5C] text-xs font-bold text-[#D9D2C5]', text: `${I18n.t('ready')} (${readyCount}/${AppState.room.publicPlayers.length})` }),
+                        AppState.isHost() ? el('button', { class: 'btn-blood w-full py-3 rounded-xl font-black text-sm', text: I18n.t('beginNight'), onClick: () => { HorrorAudio.click(); AppState.startNightPhase(); } }) : null
+                    ])
+                ]);
+                root.replaceChildren(wrap);
+            },
+
+            /* --- SCREEN 4: RITUAL CURSED GAME TABLE --- */
+            renderGameTableScreen(root) {
+                const room = AppState.room;
+                const me = AppState.me();
+                const priv = AppState.myPrivate;
+                const phase = room.phase;
+                const isNight = phase.startsWith('NIGHT_');
+
+                let canSelect = false, selectStyle = 'selected', title = '', subtitle = '';
+                if (phase === 'NIGHT_MAFIA' && me?.alive && priv?.role === 'mafia') {
+                    canSelect = true; selectStyle = 'selected'; title = I18n.t('mafiaWakeTitle'); subtitle = I18n.t('mafiaWakeSub');
+                } else if (phase === 'NIGHT_DOCTOR' && me?.alive && priv?.role === 'doctor') {
+                    canSelect = true; selectStyle = 'selected-doctor'; title = I18n.t('doctorWakeTitle'); subtitle = I18n.t('doctorWakeSub');
+                } else if (phase === 'NIGHT_DETECTIVE' && me?.alive && priv?.role === 'detective') {
+                    canSelect = true; selectStyle = 'selected-detective'; title = I18n.t('detectiveWakeTitle'); subtitle = I18n.t('detectiveWakeSub');
+                } else if (phase === 'DISCUSSION') {
+                    title = I18n.t('discussionTitle'); subtitle = room.morningAnnouncement || I18n.t('discussionSub');
+                } else if (phase === 'VOTING') {
+                    canSelect = !!me?.alive; selectStyle = 'selected';
+                    title = room.revote ? I18n.t('revoteTitle') : I18n.t('votingTitle');
+                    subtitle = room.revote ? I18n.t('revoteSub') : I18n.t('votingSub');
+                } else if (phase === 'DEFENSE') {
+                    title = I18n.t('defenseTitle'); subtitle = I18n.t('defenseSub');
+                } else if (phase === 'VERDICT') {
+                    title = I18n.t('verdictTitle'); subtitle = I18n.t('verdictSub');
+                }
+
+                const voteCounts = {};
+                if (phase === 'VOTING') Object.values(room.publicVotes || {}).forEach(tid => { voteCounts[tid] = (voteCounts[tid] || 0) + 1; });
+
+                const accusedPlayer = (phase === 'DEFENSE' || phase === 'VERDICT')
+                    ? room.publicPlayers.find(p => p.uid === room.accusedUid)
+                    : null;
+
+                let execCount = 0, pardonCount = 0;
+                if (phase === 'VERDICT') {
+                    Object.values(room.verdictVotes || {}).forEach(v => {
+                        if (v === 'execute') execCount++;
+                        else if (v === 'pardon') pardonCount++;
+                    });
+                }
+
+                const players = room.publicPlayers;
+                const seatNodes = players.map((p, idx) => {
+                    const angle = (idx / players.length) * Math.PI * 2 - Math.PI / 2;
+                    const x = 50 + 44 * Math.cos(angle);
+                    const y = 50 + 42 * Math.sin(angle);
+
+                    let eligible = canSelect && p.alive;
+                    if (phase === 'NIGHT_MAFIA' && (p.uid === me?.uid || (priv?.teammates || []).includes(p.uid))) eligible = false;
+                    if (phase === 'NIGHT_DOCTOR' && !room.publicSettings.docSelf && p.uid === me?.uid) eligible = false;
+                    if ((phase === 'NIGHT_DETECTIVE' || phase === 'VOTING') && p.uid === me?.uid) eligible = false;
+
+                    const isSelected = AppState.selectedTarget === p.uid;
+                    const isAccused = (phase === 'DEFENSE' || phase === 'VERDICT') && p.uid === room.accusedUid;
+                    const vCount = voteCounts[p.uid] || 0;
+
+                    const card = el('div', {
+                        class: `seat-card ${p.alive ? 'char-alive' : 'eliminated'} flex flex-col items-center text-center gap-1 ${eligible ? 'selectable' : ''} ${isSelected ? selectStyle : ''} ${isAccused ? 'accused-cage' : ''}`,
+                        onClick: () => {
+                            if (!eligible) return;
+                            HorrorAudio.click();
+                            AppState.selectedTarget = (AppState.selectedTarget === p.uid) ? null : p.uid;
+                            this.renderCurrent();
+                        }
+                    }, [
+                        el('div', { class: 'relative' }, [
+                            svgNode(HorrorArt.avatar(p.avatarId, p.alive, 'w-12 h-12')),
+                            vCount > 0 ? el('span', { class: 'absolute -top-1 -right-1 px-1.5 py-0.5 rounded-full bg-[#E0162B] text-[10px] font-black text-white shadow', text: vCount }) : null,
+                            isAccused ? el('span', { class: 'absolute -bottom-1 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[#E0162B] text-[9px] font-black text-white whitespace-nowrap shadow z-10', text: I18n.t('accusedTag') }) : null
+                        ]),
+                        el('div', { class: 'text-xs font-bold text-[#D9D2C5] truncate w-full', text: p.name }),
+                        el('div', { class: 'text-[10px] text-[#786E70] flex items-center gap-1' }, [
+                            p.uid === room.hostUid ? svgNode(UIIcons.crown) : null,
+                            el('span', { text: !p.alive ? (p.revealedRole ? I18n.role(p.revealedRole).name : I18n.t('eliminated')) : (p.uid === me?.uid ? I18n.t('you') : `#${p.seat}`) })
+                        ])
+                    ]);
+
+                    const wrapSeat = el('div', { class: 'seat-node' }, [card]);
+                    wrapSeat.style.left = `${x}%`;
+                    wrapSeat.style.top = `${y}%`;
+                    return wrapSeat;
+                });
+
+                const accusedSpotlightNode = accusedPlayer ? el('div', { class: 'my-2 flex flex-col items-center gap-1.5' }, [
+                    el('div', { class: 'cage-portrait-wrap p-1 bg-[#1A0509]' }, [
+                        svgNode(HorrorArt.avatar(accusedPlayer.avatarId, true, 'w-16 h-16'))
+                    ]),
+                    el('div', { class: 'text-sm font-black text-[#E0162B] horror-flicker', text: accusedPlayer.name }),
+                    phase === 'VERDICT' ? el('div', { class: 'flex items-center gap-3 text-xs font-black mt-0.5' }, [
+                        el('span', { class: 'px-2.5 py-0.5 rounded-full bg-[#B80F1E]/35 border border-[#E0162B] text-[#F4EFE6]', text: `${I18n.t('btnExecute')}: ${execCount}` }),
+                        el('span', { class: 'px-2.5 py-0.5 rounded-full bg-[#3A8F5C]/25 border border-[#3A8F5C] text-[#D9D2C5]', text: `${I18n.t('btnPardon')}: ${pardonCount}` })
+                    ]) : null
+                ]) : null;
+
+                const centerHub = el('div', { class: 'ritual-table-surface' }, [
+                    el('div', { class: 'text-[11px] uppercase tracking-[0.2em] text-[#E0162B] font-black', text: `${I18n.t('roundLabel')} ${room.round}` }),
+                    el('h2', { class: 'text-lg sm:text-xl font-black text-[#D9D2C5] mt-1', text: title }),
+                    accusedSpotlightNode,
+                    el('p', { class: 'text-xs text-[#D9D2C5]/80 mt-1 max-w-xs leading-relaxed', text: subtitle }),
+                    el('div', { id: 'phase-countdown', class: 'mt-2 font-mono text-2xl font-black text-[#E0162B] tracking-wider', text: '00:00' })
+                ]);
+
+                const actionButtons = [];
+                if (isNight && canSelect) {
+                    actionButtons.push(el('button', { disabled: !AppState.selectedTarget, class: 'btn-blood px-6 py-3 rounded-xl font-black text-sm flex-1 sm:flex-none', text: I18n.t('confirmAction'), onClick: () => AppState.submitNightAction(AppState.selectedTarget) }));
+                    actionButtons.push(el('button', { class: 'btn-crypt px-4 py-3 rounded-xl font-bold text-xs', text: I18n.t('skipAction'), onClick: () => AppState.submitNightAction('skip') }));
+                } else if (phase === 'DISCUSSION' && AppState.isHost()) {
+                    actionButtons.push(el('button', { class: 'btn-crypt px-4 py-3 rounded-xl text-xs font-bold', text: I18n.t('extendTime'), onClick: () => AppState.extendDiscussion() }));
+                    actionButtons.push(el('button', { class: 'btn-blood px-6 py-3 rounded-xl text-sm font-black', text: I18n.t('goToVote'), onClick: () => AppState.startVoting() }));
+                } else if (phase === 'VOTING' && me?.alive) {
+                    actionButtons.push(el('button', { disabled: !AppState.selectedTarget, class: 'btn-blood px-6 py-3 rounded-xl font-black text-sm flex-1 sm:flex-none', text: I18n.t('confirmVote'), onClick: () => AppState.submitVote(AppState.selectedTarget) }));
+                    actionButtons.push(el('button', { class: 'btn-crypt px-4 py-3 rounded-xl font-bold text-xs', text: I18n.t('skipVote'), onClick: () => AppState.submitVote('skip') }));
+                } else if (phase === 'DEFENSE' && AppState.isHost()) {
+                    actionButtons.push(el('button', { class: 'btn-blood px-6 py-3 rounded-xl text-sm font-black', text: I18n.t('skipToVerdict'), onClick: () => AppState.skipDefenseToVerdict() }));
+                } else if (phase === 'VERDICT' && me?.alive) {
+                    if (me.uid === room.accusedUid) {
+                        actionButtons.push(el('div', { class: 'px-4 py-2.5 rounded-xl bg-[#B80F1E]/25 border border-[#E0162B]/60 text-xs font-bold text-[#F4EFE6]', text: I18n.t('onTrialWait') }));
+                    } else {
+                        const myVerdict = (room.verdictVotes || {})[me.uid];
+                        actionButtons.push(el('button', {
+                            class: `btn-blood px-6 py-3 rounded-xl font-black text-sm flex-1 sm:flex-none ${myVerdict === 'execute' ? 'ring-2 ring-white' : ''}`,
+                            text: I18n.t('btnExecute'),
+                            onClick: () => AppState.submitVerdict('execute')
+                        }));
+                        actionButtons.push(el('button', {
+                            class: `btn-crypt px-6 py-3 rounded-xl font-black text-sm flex-1 sm:flex-none border-[#3A8F5C]/70 text-[#83DDB5] ${myVerdict === 'pardon' ? 'ring-2 ring-[#3A8F5C] bg-[#3A8F5C]/25' : ''}`,
+                            text: I18n.t('btnPardon'),
+                            onClick: () => AppState.submitVerdict('pardon')
+                        }));
+                    }
+                }
+
+                if (priv?.role) actionButtons.push(el('button', { class: 'btn-crypt px-3.5 py-3 rounded-xl text-xs font-bold text-[#C48B28]', text: I18n.t('myRoleBtn'), onClick: () => this.openPrivateRoleModal() }));
+                if (priv?.role === 'detective' && (priv.detectiveHistory || []).length > 0) actionButtons.push(el('button', { class: 'btn-lantern px-3.5 py-3 rounded-xl text-xs font-black', text: I18n.t('detectiveLog'), onClick: () => this.openDetectiveLogModal() }));
+
+                const spectatorNote = (me && !me.alive) ? el('div', { class: 'mb-2 px-4 py-2.5 rounded-xl bg-[#1C0D12] border border-[#B80F1E]/50 text-xs text-[#D9D2C5] text-center font-bold', text: I18n.t('spectatorBanner') }) : null;
+
+                const wrap = el('div', { class: 'table-stage flex-1 flex flex-col justify-between gap-4 fade-up' }, [
+                    spectatorNote,
+                    el('div', { class: 'table-ring-container' }, [centerHub, el('div', { class: 'seats-mobile-grid contents sm:block' }, seatNodes)]),
+                    el('div', { class: 'sticky bottom-2 z-30 horror-panel rounded-2xl p-3 flex flex-wrap items-center justify-center gap-2' }, actionButtons)
+                ]);
+                root.replaceChildren(wrap);
+            },
+
+            /* --- SCREEN 5: GAME OVER --- */
+            renderGameOver(root) {
+                const room = AppState.room;
+                const isMafia = room.winner === 'mafia';
+                const mins = room.startedAt ? Math.max(1, Math.round((Date.now() - room.startedAt) / 60000)) : 1;
+
+                const wrap = el('div', { class: 'max-w-2xl w-full mx-auto space-y-5 fade-up' }, [
+                    el('div', { class: `horror-panel rounded-3xl p-7 text-center border-2 ${isMafia ? 'border-[#E0162B]' : 'border-[#C48B28]'}` }, [
+                        el('h2', { class: `text-2xl sm:text-3xl font-black ${isMafia ? 'text-[#E0162B] horror-flicker' : 'text-[#C48B28]'}`, text: isMafia ? I18n.t('mafiaWins') : I18n.t('citizensWins') }),
+                        el('p', { class: 'text-sm text-[#D9D2C5]/80 mt-2', text: isMafia ? I18n.t('mafiaWinsSub') : I18n.t('citizensWinsSub') }),
+                        el('div', { class: 'flex justify-center gap-6 mt-4 text-xs text-[#C48B28] font-bold' }, [
+                            el('span', { text: `${I18n.t('rounds')}: ${room.round}` }),
+                            el('span', { text: `${I18n.t('duration')}: ${mins}m` })
+                        ])
+                    ]),
+                    el('div', { class: 'horror-panel rounded-3xl p-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5' },
+                        room.publicPlayers.map(p => el('div', { class: 'p-3 rounded-xl bg-[#0A0507] border border-white/10 flex items-center justify-between gap-2' }, [
+                            el('div', { class: 'flex items-center gap-2.5' }, [
+                                svgNode(HorrorArt.avatar(p.avatarId, p.alive, 'w-10 h-10')),
+                                el('div', {}, [
+                                    el('div', { class: `text-sm font-bold ${p.alive ? 'text-[#D9D2C5]' : 'text-[#786E70] line-through'}`, text: p.name }),
+                                    el('div', { class: 'text-xs text-[#E0162B] font-bold', text: p.revealedRole ? I18n.role(p.revealedRole).name : '' })
+                                ])
+                            ]),
+                            el('span', { class: `text-[11px] px-2 py-0.5 rounded-full font-bold ${p.alive ? 'bg-[#3A8F5C]/25 text-[#D9D2C5]' : 'bg-[#B80F1E]/25 text-[#E0162B]'}`, text: p.alive ? I18n.t('alive') : I18n.t('eliminated') })
+                        ]))
+                    ),
+                    room.publicEvents.length ? el('div', { class: 'horror-panel rounded-3xl p-5 space-y-2' }, [
+                        el('h3', { class: 'text-sm font-black text-[#E0162B] mb-2', text: I18n.t('timeline') }),
+                        ...room.publicEvents.map(ev => el('div', { class: 'text-xs text-[#D9D2C5]/80 border-r-2 border-[#B80F1E] pr-2.5', text: `[${I18n.t('roundLabel')} ${ev.round}] ${ev.text}` }))
+                    ]) : null,
+                    el('div', { class: 'flex flex-wrap justify-center gap-2.5' }, [
+                        AppState.isHost() ? el('button', { class: 'btn-blood px-6 py-3 rounded-xl font-black text-sm', text: I18n.t('playAgain'), onClick: () => AppState.startMatch() }) : null,
+                        AppState.isHost() ? el('button', { class: 'btn-crypt px-5 py-3 rounded-xl font-bold text-sm', text: I18n.t('returnLobby'), onClick: () => AppState.returnToLobby() }) : null,
+                        el('button', { class: 'btn-crypt px-5 py-3 rounded-xl font-bold text-sm', text: I18n.t('leaveRoom'), onClick: () => AppState.leaveRoom() })
+                    ])
+                ]);
+                root.replaceChildren(wrap);
+            },
+
+            /* --- MODALS --- */
+            openModal(title, bodyNodes) {
+                const root = document.getElementById('modal-root');
+                const box = el('div', { class: 'horror-panel-solid rounded-3xl max-w-md w-full max-h-[85dvh] overflow-y-auto p-6 space-y-4 border border-[#B80F1E]/55' }, [
+                    el('div', { class: 'flex items-center justify-between border-b border-white/10 pb-3' }, [
+                        el('h3', { class: 'text-base font-black text-[#E0162B]', text: title }),
+                        el('button', { class: 'text-xs text-[#786E70] hover:text-white px-2 py-1 font-bold', text: I18n.t('close'), onClick: () => this.closeModal() })
+                    ]),
+                    ...bodyNodes
+                ]);
+                root.replaceChildren(box);
+                root.classList.remove('hidden');
+                root.onclick = (e) => { if (e.target === root) this.closeModal(); };
+            },
+            closeModal() { document.getElementById('modal-root').classList.add('hidden'); },
+            openPrivateRoleModal() {
+                const priv = AppState.myPrivate;
+                if (!priv) return;
+                const r = I18n.role(priv.role);
+                this.openModal(I18n.t('myRoleBtn'), [
+                    el('div', { class: 'text-center py-2 space-y-2' }, [
+                        svgNode(HorrorArt.roleCardArt(priv.role)),
+                        el('div', { class: 'text-xl font-black text-[#D9D2C5]', text: r.name }),
+                        el('p', { class: 'text-xs text-[#786E70]', text: r.obj }),
+                        el('p', { class: 'text-xs text-[#E0162B] font-bold', text: r.ability })
+                    ])
+                ]);
+            },
+            openDetectiveLogModal() {
+                const hist = AppState.myPrivate?.detectiveHistory || [];
+                this.openModal(I18n.t('detectiveLog'), hist.map(h => el('div', {
+                    class: 'p-3 rounded-xl bg-[#1C0D12] border border-white/10 flex items-center justify-between text-xs'
+                }, [
+                    el('span', { class: 'font-bold text-[#D9D2C5]', text: `${h.targetName} (${I18n.t('roundLabel')} ${h.round})` }),
+                    el('span', { class: h.isMafia ? 'text-[#E0162B] font-black' : 'text-[#3A8F5C] font-black', text: h.isMafia ? I18n.t('isMafia') : I18n.t('isInnocent') })
+                ])));
+            },
+            openHowToPlay() {
+                const steps = I18n.lang === 'ar'
+                    ? ['1. ادخلوا ديسكورد مع أصدقائكم، اختر شخصيتك الملعونة وأنشئ غرفة.', '2. اكشف بطاقة دورك السرية واضغط جاهز.', '3. عند حلول الظلام تُغلق العيون تلقائياً وتومض العيون الحمراء؛ تستيقظ فقط عند دورك.', '4. عند الفجر ناقشوا الجريمة صوتياً وصوّتوا لإعدام القاتل.']
+                    : ['1. Join Discord voice, pick your cursed avatar, and open a room.', '2. Flip your secret role card and mark Ready.', '3. At night eyes shut automatically; wake only on your turn.', '4. At dawn debate via voice and vote to execute the killer.'];
+                this.openModal(I18n.t('howToPlay'), steps.map(s => el('p', { class: 'text-xs text-[#D9D2C5]/90 leading-relaxed', text: s })));
+            },
+            openSettings() {
+                const toggleRow = (label, checked, onChange) => el('label', { class: 'flex items-center justify-between text-xs text-[#D9D2C5] cursor-pointer py-1 font-bold' }, [
+                    el('span', { text: label }),
+                    el('input', { type: 'checkbox', checked, class: 'accent-[#E0162B] w-4 h-4', onChange: (e) => { onChange(e.target.checked); FirebaseService.saveUserPrefs(); } })
+                ]);
+                const sliderRow = (label, val, onChange) => el('div', { class: 'space-y-1' }, [
+                    el('div', { class: 'flex justify-between text-xs text-[#786E70]' }, [el('span', { text: label }), el('span', { text: `${Math.round(val * 100)}%` })]),
+                    el('input', { type: 'range', min: 0, max: 1, step: 0.05, value: val, class: 'w-full accent-[#E0162B]', onInput: (e) => { onChange(parseFloat(e.target.value)); FirebaseService.saveUserPrefs(); } })
+                ]);
+                this.openModal(I18n.t('settings'), [
+                    el('div', { class: 'space-y-3' }, [
+                        el('div', { class: 'text-xs font-bold text-[#C5A46D]', text: I18n.t('personalPrefs') }),
+                        sliderRow(I18n.t('masterVol'), Prefs.masterVol, v => { Prefs.masterVol = v; AudioEngine.syncVolumes(); }),
+                        sliderRow(I18n.t('musicVol'), Prefs.musicVol, v => { Prefs.musicVol = v; AudioEngine.syncVolumes(); }),
+                        sliderRow(I18n.t('sfxVol'), Prefs.sfxVol, v => { Prefs.sfxVol = v; AudioEngine.syncVolumes(); }),
+                        sliderRow(I18n.t('ambienceVol'), Prefs.ambienceVol, v => { Prefs.ambienceVol = v; AudioEngine.syncVolumes(); }),
+                        sliderRow(I18n.t('narratorVol'), Prefs.narratorVol, v => Prefs.narratorVol = v),
+                        el('button', {
+                            class: 'btn-blood w-full py-2.5 rounded-xl text-xs font-bold',
+                            text: I18n.t('testHorrorSting'),
+                            onClick: () => AudioEngine.testSting()
+                        }),
+                        toggleRow(I18n.t('enableNarrator'), Prefs.narratorEnabled, v => Prefs.narratorEnabled = v),
+                        toggleRow(I18n.t('reducedMotion'), Prefs.reducedMotion, v => { Prefs.reducedMotion = v; document.body.classList.toggle('reduced-motion', v); }),
+                        toggleRow(I18n.t('lowPerf'), Prefs.lowPerf, v => { Prefs.lowPerf = v; SporesCanvas.resize(); }),
+                        toggleRow(I18n.t('haptics'), Prefs.haptics, v => Prefs.haptics = v)
+                    ])
+                ]);
+            }
+        };
+
+        /* =========================================================
+           BOOTSTRAP
+        ========================================================= */
+        function bindHeader() {
+            document.getElementById('brand-logo-slot').appendChild(svgNode(HorrorArt.logo));
+            document.getElementById('btn-settings').appendChild(svgNode(UIIcons.settings));
+            document.getElementById('btn-leave').appendChild(svgNode(UIIcons.leave));
+            const soundBtn = document.getElementById('btn-sound');
+
+            window.updateSoundButtonUI = () => {
+                if (Prefs.muted || !AudioEngine.unlocked) {
+                    soundBtn.classList.add('btn-horror-audio-pulse');
+                    soundBtn.classList.remove('bg-[#181B22]', 'border-white/10');
+                    soundBtn.replaceChildren(
+                        svgNode(Prefs.muted ? UIIcons.soundOff : UIIcons.soundOn),
+                        el('span', { class: 'hidden sm:inline', text: I18n.t('enableAudioCta') })
+                    );
+                } else {
+                    soundBtn.classList.remove('btn-horror-audio-pulse');
+                    soundBtn.classList.add('bg-[#181B22]', 'border-white/10');
+                    const eq = el('span', { class: 'inline-flex items-end gap-0.5 h-3.5' }, [
+                        el('span', { class: 'eq-bar' }),
+                        el('span', { class: 'eq-bar' }),
+                        el('span', { class: 'eq-bar' })
+                    ]);
+                    soundBtn.replaceChildren(eq, el('span', { class: 'hidden sm:inline text-[#C5A46D]', text: I18n.t('audioActiveLabel') }));
+                }
+            };
+            window.updateSoundButtonUI();
+
+            const autoUnlock = () => {
+                if (!AudioEngine.unlocked && !Prefs.muted) {
+                    AudioEngine.init();
+                    AudioEngine.setPhaseMusic(AppState.room ? AppState.room.phase.toLowerCase() : 'home');
+                    window.updateSoundButtonUI();
+                }
+            };
+            window.addEventListener('pointerdown', autoUnlock, { once: true });
+
+            soundBtn.addEventListener('click', () => {
+                if (!AudioEngine.unlocked) {
+                    Prefs.muted = false;
+                    AudioEngine.init();
+                    AudioEngine.setPhaseMusic(AppState.room ? AppState.room.phase.toLowerCase() : 'home');
+                } else {
+                    Prefs.muted = !Prefs.muted;
+                    if (Prefs.muted) AudioEngine.stopHeartbeat();
+                    AudioEngine.syncVolumes();
+                }
+                window.updateSoundButtonUI();
+                FirebaseService.saveUserPrefs();
+            });
+            document.getElementById('btn-lang').addEventListener('click', () => I18n.setLang(I18n.lang === 'ar' ? 'en' : 'ar'));
+            document.getElementById('btn-settings').addEventListener('click', () => UIController.openSettings());
+            document.getElementById('btn-leave').addEventListener('click', () => AppState.leaveRoom());
+            document.getElementById('btn-room-code').addEventListener('click', () => UIController.copyText(AppState.roomId, I18n.t('codeCopied')));
+
+            window.addEventListener('online', () => UIController.setConnStatus('connected'));
+            window.addEventListener('offline', () => UIController.setConnStatus('offline'));
+        }
+
+        window.onload = async function() {
+            bindHeader();
+            SporesCanvas.init();
+            try {
+                await FirebaseService.init();
+                document.getElementById('loading-view').classList.add('hidden');
+                document.getElementById('screen-root').classList.remove('hidden');
+                UIController.renderCurrent();
+            } catch (err) {
+                const spinner = document.getElementById('loading-spinner');
+                const txt = document.getElementById('loading-text');
+                if (spinner) spinner.classList.add('hidden');
+                if (err.message === 'FIREBASE_SETUP_REQUIRED') {
+                    txt.innerHTML = '';
+                    txt.appendChild(el('div', { class: 'horror-panel rounded-2xl p-6 text-right space-y-3 border-[#E0162B]/60' }, [
+                        el('h2', { class: 'text-lg font-black text-[#E0162B]', text: 'مطلوب ربط Firebase قبل اللعب' }),
+                        el('p', { class: 'text-xs text-[#D9D2C5] leading-relaxed', text: 'افتح ملف index.html وابحث عن FIREBASE_CONFIG في MODULE 8، ثم الصق بيانات تطبيق الويب من Firebase Console، وتأكد من تفعيل Anonymous Authentication ونشر قواعد firestore.rules.' }),
+                        el('p', { class: 'text-[11px] text-[#C48B28]', text: 'راجع ملف README.md للحصول على خطوات الربط والرفع على GitHub Pages بالتفصيل.' })
+                    ]));
+                } else {
+                    txt.textContent = err.message;
+                }
+            }
+        };
+    </script>
+</body>
+</html>
