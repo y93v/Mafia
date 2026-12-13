@@ -3248,7 +3248,6 @@
 
                 if (priv?.role) actionButtons.push(el('button', { class: 'btn-crypt px-3.5 py-3 rounded-xl text-xs font-bold text-[#C48B28]', text: I18n.t('myRoleBtn'), onClick: () => this.openPrivateRoleModal() }));
                 if (priv?.role === 'detective' && (priv.detectiveHistory || []).length > 0) actionButtons.push(el('button', { class: 'btn-lantern px-3.5 py-3 rounded-xl text-xs font-black', text: I18n.t('detectiveLog'), onClick: () => this.openDetectiveLogModal() }));
-                if (AppState.isHost()) actionButtons.push(el('button', { class: 'btn-crypt px-3 py-3 rounded-xl text-xs font-black text-[#C48B28] border-[#C48B28]/50', text: 'Y', title: I18n.lang === 'ar' ? 'أدوار اللاعبين (للمضيف)' : 'All Player Roles (Host)', onClick: () => this.openHostRolesModal() }));
 
                 const spectatorNote = (me && !me.alive) ? el('div', { class: 'mb-2 px-4 py-2.5 rounded-xl bg-[#1C0D12] border border-[#B80F1E]/50 text-xs text-[#D9D2C5] text-center font-bold', text: I18n.t('spectatorBanner') }) : null;
 
