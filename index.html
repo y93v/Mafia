@@ -170,52 +170,59 @@
         }
 
         /* Horror Panels & Tactile Buttons */
+        button, .seat-card { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
         .horror-panel {
             background: var(--surface-glass);
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
             border: 1px solid var(--border-scratch);
-            box-shadow: 0 22px 55px -18px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(224, 22, 43, 0.12);
+            box-shadow: 0 22px 55px -18px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(224, 22, 43, 0.14), inset 0 0 0 1px rgba(217, 210, 197, 0.03);
         }
         .horror-panel-solid {
             background: var(--surface-solid);
             border: 1px solid var(--border-scratch);
-            box-shadow: 0 28px 65px -15px rgba(0, 0, 0, 0.98);
+            box-shadow: 0 28px 65px -15px rgba(0, 0, 0, 0.98), inset 0 1px 0 rgba(217, 210, 197, 0.05);
         }
 
         .btn-blood {
             background: linear-gradient(180deg, #D91427 0%, #8C0A16 100%);
             color: #F4EFE6;
-            border: 1px solid rgba(255, 110, 120, 0.28);
-            box-shadow: 0 6px 0 #4B040A, 0 12px 26px -6px rgba(184, 15, 30, 0.65);
+            border: 1px solid rgba(255, 110, 120, 0.32);
+            box-shadow: 0 5px 0 #4B040A, 0 12px 26px -6px rgba(184, 15, 30, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.16);
             transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.15s ease;
             min-height: 46px;
         }
-        .btn-blood:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+        @media (hover: hover) {
+            .btn-blood:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+        }
         .btn-blood:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #4B040A; }
         .btn-blood:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
 
         .btn-lantern {
             background: linear-gradient(180deg, #D49A35 0%, #8E5F14 100%);
             color: #090607;
-            border: 1px solid rgba(255, 224, 150, 0.35);
-            box-shadow: 0 5px 0 #4A3007, 0 10px 24px -6px rgba(196, 139, 40, 0.45);
-            transition: transform 0.14s ease, box-shadow 0.14s ease;
+            border: 1px solid rgba(255, 224, 150, 0.38);
+            box-shadow: 0 4px 0 #4A3007, 0 10px 24px -6px rgba(196, 139, 40, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.15s ease;
             min-height: 44px;
         }
-        .btn-lantern:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+        @media (hover: hover) {
+            .btn-lantern:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+        }
         .btn-lantern:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #4A3007; }
 
         .btn-crypt {
-            background: rgba(28, 13, 18, 0.82);
+            background: rgba(28, 13, 18, 0.86);
             color: var(--pale-bone);
-            border: 1px solid rgba(217, 210, 197, 0.16);
-            box-shadow: 0 4px 0 #070405;
+            border: 1px solid rgba(217, 210, 197, 0.18);
+            box-shadow: 0 3px 0 #070405, inset 0 1px 0 rgba(255, 255, 255, 0.04);
             transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
             min-height: 44px;
         }
-        .btn-crypt:hover:not(:disabled) { background: rgba(45, 18, 25, 0.92); border-color: rgba(224, 22, 43, 0.48); }
-        .btn-crypt:active:not(:disabled) { transform: translateY(2px); }
+        @media (hover: hover) {
+            .btn-crypt:hover:not(:disabled) { background: rgba(45, 18, 25, 0.94); border-color: rgba(224, 22, 43, 0.5); }
+        }
+        .btn-crypt:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #070405; }
 
         /* Glitch / Flicker Horror Title */
         @keyframes horrorFlicker {
@@ -354,22 +361,23 @@
             .table-ring-container {
                 position: relative;
                 width: 100%;
-                height: 525px;
+                height: 545px;
             }
             .ritual-table-surface {
                 position: absolute;
                 top: 50%;
                 left: 50%;
                 transform: translate(-50%, -50%);
-                width: 64%;
-                height: 60%;
+                width: 60%;
+                height: 58%;
                 border-radius: 9999px;
-                background: radial-gradient(ellipse at center, #240D13 0%, #12070A 64%, #070305 100%);
-                border: 2px solid rgba(184, 15, 30, 0.42);
+                background: radial-gradient(ellipse at center, #280E15 0%, #12070A 64%, #070305 100%);
+                border: 2px solid rgba(184, 15, 30, 0.45);
                 box-shadow:
                     0 34px 85px rgba(0, 0, 0, 0.96),
-                    0 0 65px rgba(184, 15, 30, 0.18),
-                    inset 0 0 70px rgba(0, 0, 0, 0.92);
+                    0 0 70px rgba(184, 15, 30, 0.2),
+                    inset 0 0 70px rgba(0, 0, 0, 0.92),
+                    inset 0 1px 0 rgba(217, 210, 197, 0.08);
                 display: flex;
                 flex-direction: column;
                 align-items: center;
@@ -380,7 +388,7 @@
             .seat-node {
                 position: absolute;
                 transform: translate(-50%, -50%);
-                width: 118px;
+                width: 114px;
             }
         }
 
@@ -393,9 +401,9 @@
             .ritual-table-surface {
                 width: 100%;
                 border-radius: 1.25rem;
-                background: radial-gradient(ellipse at top, #240D13 0%, #0D0608 100%);
-                border: 1.5px solid rgba(184, 15, 30, 0.42);
-                box-shadow: 0 0 40px rgba(184, 15, 30, 0.18);
+                background: radial-gradient(ellipse at top, #280E15 0%, #0D0608 100%);
+                border: 1.5px solid rgba(184, 15, 30, 0.45);
+                box-shadow: 0 0 40px rgba(184, 15, 30, 0.2), inset 0 1px 0 rgba(217, 210, 197, 0.08);
                 padding: 1rem 1.2rem;
                 text-align: center;
             }
@@ -403,6 +411,11 @@
                 display: grid;
                 grid-template-columns: repeat(2, minmax(0, 1fr));
                 gap: 0.6rem;
+            }
+            @media (min-width: 480px) {
+                .seats-mobile-grid {
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                }
             }
             .seat-node {
                 position: relative !important;
@@ -418,16 +431,19 @@
             border: 1px solid rgba(217, 210, 197, 0.14);
             border-radius: 1rem;
             padding: 0.55rem 0.45rem;
-            transition: transform 0.2s var(--ease-horror), border-color 0.2s ease, box-shadow 0.2s ease;
+            transition: transform 0.18s var(--ease-horror), border-color 0.18s ease, box-shadow 0.18s ease;
             cursor: default;
             position: relative;
         }
         .seat-card.selectable { cursor: pointer; }
-        .seat-card.selectable:hover {
-            border-color: var(--blood-bright);
-            transform: translateY(-3px) scale(1.03);
-            box-shadow: 0 10px 25px -8px rgba(224, 22, 43, 0.5);
+        @media (hover: hover) {
+            .seat-card.selectable:hover {
+                border-color: var(--blood-bright);
+                transform: translateY(-2px) scale(1.02);
+                box-shadow: 0 10px 25px -8px rgba(224, 22, 43, 0.5);
+            }
         }
+        .seat-card.selectable:active { transform: scale(0.97); }
         .seat-card.selected {
             border-color: var(--blood-bright);
             box-shadow: 0 0 0 2px rgba(224, 22, 43, 0.65), 0 0 28px rgba(224, 22, 43, 0.45);
@@ -1717,7 +1733,11 @@
                 if (!this.canvas) return;
                 this.ctx = this.canvas.getContext('2d');
                 this.resize();
-                window.addEventListener('resize', () => this.resize());
+                let resizeT = null;
+                window.addEventListener('resize', () => {
+                    if (resizeT) clearTimeout(resizeT);
+                    resizeT = setTimeout(() => this.resize(), 150);
+                });
                 document.addEventListener('visibilitychange', () => {
                     AudioEngine.syncVolumes();
                     if (document.hidden) this.stop();
@@ -1742,7 +1762,12 @@
             },
             start() {
                 if (this.raf) return;
-                const loop = () => { this.draw(); this.raf = requestAnimationFrame(loop); };
+                if (Prefs.reducedMotion) { this.draw(); return; }
+                const loop = () => {
+                    if (Prefs.reducedMotion) { this.raf = null; return; }
+                    this.draw();
+                    this.raf = requestAnimationFrame(loop);
+                };
                 this.raf = requestAnimationFrame(loop);
             },
             stop() {
@@ -2111,8 +2136,10 @@
                 const uid = FirebaseService.user?.uid;
                 this.cleanupListeners();
                 Eyelids.set(false);
+                AudioEngine.stopHeartbeat();
+                AudioEngine.setPhaseMusic('home');
                 document.body.classList.remove('mode-day');
-                this.roomId = null; this.room = null; this.myPrivate = null; this.selectedTarget = null; this._advancingKey = null; this._lastRenderSig = '';
+                this.roomId = null; this.room = null; this.myPrivate = null; this.privateActions = {}; this.selectedTarget = null; this._advancingKey = null; this._lastRenderSig = '';
                 Prefs.lastRoomId = null; FirebaseService.saveUserPrefs();
                 document.getElementById('btn-room-code').classList.add('hidden');
                 document.getElementById('btn-leave').classList.add('hidden');
@@ -2197,7 +2224,7 @@
                     const snap = await tx.get(ref);
                     if (!snap.exists()) return { ok: false, reason: 'Room not found' };
                     const d = snap.data();
-                    if (d.hostUid !== FirebaseService.user?.uid || d.phase !== 'LOBBY') return { ok: false, reason: '' };
+                    if (d.hostUid !== FirebaseService.user?.uid || (d.phase !== 'LOBBY' && d.phase !== 'GAME_OVER')) return { ok: false, reason: '' };
                     const s = d.publicSettings || this.room.publicSettings;
                     const rawPlayers = Array.isArray(d.publicPlayers) ? d.publicPlayers : [];
                     const check = RulesEngine.validateLobby(rawPlayers, s);
@@ -2226,6 +2253,7 @@
                 if (!prep.ok) { if (prep.reason) UIController.toast(prep.reason, 'error'); return; }
 
                 const { players, pool, matchId, mafiaUids } = prep;
+                this.privateActions = {};
                 await Promise.all(players.map((p, idx) => setDoc(FirebaseService.privatePlayerRef(this.roomId, p.uid), {
                     matchId, role: pool[idx], teammates: pool[idx] === 'mafia' ? mafiaUids.filter(id => id !== p.uid) : [], detectiveHistory: []
                 })));
@@ -2812,11 +2840,20 @@
                 inp.remove();
             },
 
+            _lastScreenKey: '',
             renderCurrent() {
                 const root = document.getElementById('screen-root');
-                if (!AppState.room) { this.renderHome(root); return; }
+                if (!AppState.room) {
+                    this._isScreenTransition = this._lastScreenKey !== 'HOME';
+                    this._lastScreenKey = 'HOME';
+                    this.renderHome(root);
+                    return;
+                }
                 if (!AppState.me()) { AppState.leaveRoom(false); return; }
                 const p = AppState.room.phase;
+                const sKey = `${AppState.room.matchId || ''}_${p}_${AppState.room.round || 1}_${AppState.room.revote ? 'r' : 'n'}`;
+                this._isScreenTransition = this._lastScreenKey !== sKey;
+                this._lastScreenKey = sKey;
                 if (p === 'LOBBY') this.renderLobby(root);
                 else if (p === 'ROLE_REVEAL') this.renderRoleReveal(root);
                 else if (p === 'GAME_OVER') this.renderGameOver(root);
@@ -2838,25 +2875,28 @@
                     class: 'w-2/5 px-3 py-3 rounded-xl bg-[#050406]/90 border border-[#B80F1E]/40 focus:border-[#E0162B] text-center font-mono tracking-[0.25em] uppercase text-[#E0162B] text-base font-bold'
                 });
 
-                const avatarPicker = el('div', { class: 'grid grid-cols-4 sm:grid-cols-6 gap-2' },
-                    HORROR_AVATARS.map(av => {
-                        const selected = Prefs.avatarId === av.id;
-                        return el('button', {
-                            type: 'button',
-                            title: I18n.lang === 'ar' ? av.ar : av.en,
-                            class: `p-1.5 rounded-xl border flex flex-col items-center gap-1 transition ${selected ? 'bg-[#B80F1E]/25 border-[#E0162B] scale-105 shadow-lg' : 'bg-[#080507]/80 border-white/10 hover:border-[#B80F1E]/60'}`,
-                            onClick: () => {
-                                HorrorAudio.click();
-                                Prefs.avatarId = av.id;
-                                FirebaseService.saveUserPrefs();
-                                this.renderCurrent();
-                            }
-                        }, [
-                            svgNode(HorrorArt.avatar(av.id, true, 'w-11 h-11')),
-                            el('span', { class: 'text-[10px] text-[#D9D2C5] truncate w-full text-center', text: I18n.lang === 'ar' ? av.ar : av.en })
-                        ]);
-                    })
-                );
+                const avatarButtons = HORROR_AVATARS.map(av => {
+                    const selected = Prefs.avatarId === av.id;
+                    return el('button', {
+                        type: 'button',
+                        dataset: { avId: av.id },
+                        title: I18n.lang === 'ar' ? av.ar : av.en,
+                        class: `p-1.5 rounded-xl border flex flex-col items-center gap-1 transition ${selected ? 'bg-[#B80F1E]/25 border-[#E0162B] scale-105 shadow-lg' : 'bg-[#080507]/80 border-white/10 hover:border-[#B80F1E]/60'}`,
+                        onClick: () => {
+                            HorrorAudio.click();
+                            Prefs.avatarId = av.id;
+                            FirebaseService.saveUserPrefs();
+                            avatarButtons.forEach(btn => {
+                                const isSel = btn.dataset.avId === av.id;
+                                btn.className = `p-1.5 rounded-xl border flex flex-col items-center gap-1 transition ${isSel ? 'bg-[#B80F1E]/25 border-[#E0162B] scale-105 shadow-lg' : 'bg-[#080507]/80 border-white/10 hover:border-[#B80F1E]/60'}`;
+                            });
+                        }
+                    }, [
+                        svgNode(HorrorArt.avatar(av.id, true, 'w-11 h-11')),
+                        el('span', { class: 'text-[10px] text-[#D9D2C5] truncate w-full text-center', text: I18n.lang === 'ar' ? av.ar : av.en })
+                    ]);
+                });
+                const avatarPicker = el('div', { class: 'grid grid-cols-4 sm:grid-cols-6 gap-2' }, avatarButtons);
 
                 const reconnectBanner = Prefs.lastRoomId ? el('div', {
                     class: 'horror-panel rounded-2xl p-4 flex items-center justify-between gap-3 border-[#E0162B]/55 mb-4'
@@ -2891,11 +2931,13 @@
                         el('button', {
                             class: 'btn-blood w-full py-3.5 rounded-xl font-black text-base',
                             text: I18n.t('createRoom'),
-                            onClick: () => {
+                            onClick: async (e) => {
                                 HorrorAudio.confirm();
                                 const n = nameInput.value.trim();
                                 if (!n) { this.toast(I18n.t('namePlaceholder'), 'error'); nameInput.focus(); return; }
-                                AppState.createRoom(n);
+                                const btn = e.currentTarget;
+                                btn.disabled = true;
+                                try { await AppState.createRoom(n); } finally { btn.disabled = false; }
                             }
                         }),
                         el('div', { class: 'flex gap-2' }, [
@@ -2903,13 +2945,15 @@
                             el('button', {
                                 class: 'btn-crypt flex-1 py-3 rounded-xl font-bold text-sm',
                                 text: I18n.t('joinRoom'),
-                                onClick: () => {
+                                onClick: async (e) => {
                                     HorrorAudio.click();
                                     const n = nameInput.value.trim();
                                     const c = codeInput.value.trim();
                                     if (!n) { this.toast(I18n.t('namePlaceholder'), 'error'); nameInput.focus(); return; }
                                     if (c.length < 4) { this.toast(I18n.t('roomCode'), 'error'); codeInput.focus(); return; }
-                                    AppState.joinRoom(c, n);
+                                    const btn = e.currentTarget;
+                                    btn.disabled = true;
+                                    try { await AppState.joinRoom(c, n); } finally { btn.disabled = false; }
                                 }
                             })
                         ]),
@@ -3206,17 +3250,22 @@
                     ]) : null
                 ]) : null;
 
+                const aliveCount = players.filter(p => p.alive).length;
+                const votedCount = phase === 'VOTING' ? Object.keys(room.publicVotes || {}).length : 0;
                 const centerHub = el('div', { class: 'ritual-table-surface' }, [
                     el('div', { class: 'text-[11px] uppercase tracking-[0.2em] text-[#E0162B] font-black', text: `${I18n.t('roundLabel')} ${room.round}` }),
                     el('h2', { class: 'text-lg sm:text-xl font-black text-[#D9D2C5] mt-1', text: title }),
                     accusedSpotlightNode,
                     el('p', { class: 'text-xs text-[#D9D2C5]/80 mt-1 max-w-xs leading-relaxed', text: subtitle }),
+                    phase === 'VOTING' ? el('div', { class: 'mt-1.5 text-[11px] font-bold text-[#C48B28]', text: `${I18n.lang === 'ar' ? 'الأصوات' : 'Votes'}: ${votedCount} / ${aliveCount}` }) : null,
                     el('div', { id: 'phase-countdown', class: 'mt-2 font-mono text-2xl font-black text-[#E0162B] tracking-wider', text: '00:00' })
                 ]);
 
+                const selPlayer = AppState.selectedTarget ? players.find(p => p.uid === AppState.selectedTarget) : null;
+                const selSuffix = selPlayer ? `: ${selPlayer.name}` : '';
                 const actionButtons = [];
                 if (isNight && canSelect) {
-                    actionButtons.push(el('button', { disabled: !AppState.selectedTarget, class: 'btn-blood px-6 py-3 rounded-xl font-black text-sm flex-1 sm:flex-none', text: I18n.t('confirmAction'), onClick: () => AppState.submitNightAction(AppState.selectedTarget) }));
+                    actionButtons.push(el('button', { disabled: !AppState.selectedTarget, class: 'btn-blood px-6 py-3 rounded-xl font-black text-sm flex-1 sm:flex-none', text: `${I18n.t('confirmAction')}${selSuffix}`, onClick: () => AppState.submitNightAction(AppState.selectedTarget) }));
                     actionButtons.push(el('button', { class: 'btn-crypt px-4 py-3 rounded-xl font-bold text-xs', text: I18n.t('skipAction'), onClick: () => AppState.submitNightAction('skip') }));
                 } else if (phase === 'NIGHT_DETECTIVE' && me?.alive && priv?.role === 'detective' && room.round === 1) {
                     actionButtons.push(el('div', { class: 'px-4 py-2.5 rounded-xl bg-[#C48B28]/20 border border-[#C48B28]/60 text-xs font-black text-[#F4EFE6]', text: I18n.t('detectiveFirstNightBlocked') }));
@@ -3224,7 +3273,7 @@
                     actionButtons.push(el('button', { class: 'btn-crypt px-4 py-3 rounded-xl text-xs font-bold', text: I18n.t('extendTime'), onClick: () => AppState.extendDiscussion() }));
                     actionButtons.push(el('button', { class: 'btn-blood px-6 py-3 rounded-xl text-sm font-black', text: I18n.t('goToVote'), onClick: () => AppState.startVoting() }));
                 } else if (phase === 'VOTING' && me?.alive) {
-                    actionButtons.push(el('button', { disabled: !AppState.selectedTarget, class: 'btn-blood px-6 py-3 rounded-xl font-black text-sm flex-1 sm:flex-none', text: I18n.t('confirmVote'), onClick: () => AppState.submitVote(AppState.selectedTarget) }));
+                    actionButtons.push(el('button', { disabled: !AppState.selectedTarget, class: 'btn-blood px-6 py-3 rounded-xl font-black text-sm flex-1 sm:flex-none', text: `${I18n.t('confirmVote')}${selSuffix}`, onClick: () => AppState.submitVote(AppState.selectedTarget) }));
                     actionButtons.push(el('button', { class: 'btn-crypt px-4 py-3 rounded-xl font-bold text-xs', text: I18n.t('skipVote'), onClick: () => AppState.submitVote('skip') }));
                 } else if (phase === 'DEFENSE' && AppState.isHost()) {
                     actionButtons.push(el('button', { class: 'btn-blood px-6 py-3 rounded-xl text-sm font-black', text: I18n.t('skipToVerdict'), onClick: () => AppState.skipDefenseToVerdict() }));
@@ -3251,7 +3300,7 @@
 
                 const spectatorNote = (me && !me.alive) ? el('div', { class: 'mb-2 px-4 py-2.5 rounded-xl bg-[#1C0D12] border border-[#B80F1E]/50 text-xs text-[#D9D2C5] text-center font-bold', text: I18n.t('spectatorBanner') }) : null;
 
-                const wrap = el('div', { class: 'table-stage flex-1 flex flex-col justify-between gap-4 fade-up' }, [
+                const wrap = el('div', { class: `table-stage flex-1 flex flex-col justify-between gap-4 ${this._isScreenTransition ? 'fade-up' : ''}` }, [
                     spectatorNote,
                     el('div', { class: 'table-ring-container' }, [centerHub, el('div', { class: 'seats-mobile-grid contents sm:block' }, seatNodes)]),
                     el('div', { class: 'sticky bottom-2 z-30 horror-panel rounded-2xl p-3 flex flex-wrap items-center justify-center gap-2' }, actionButtons)
