@@ -14,7 +14,12 @@ service cloud.firestore {
       match /privatePlayers/{playerId} {
         allow read: if request.auth != null && (
           request.auth.uid == playerId ||
-          get(/databases/$(database)/documents/artifacts/$(appId)/public/data/mafia_rooms/$(roomId)).data.hostUid == request.auth.uid
+          get(/databases/$(database)/documents/artifacts/$(appId)/public/data/mafia_rooms/$(roomId)).data.hostUid == request.auth.uid ||
+          (
+            get(/databases/$(database)/documents/artifacts/$(appId)/public/data/mafia_rooms/$(roomId)).data.phase == 'NIGHT_DETECTIVE' &&
+            get(/databases/$(database)/documents/artifacts/$(appId)/public/data/mafia_rooms/$(roomId)).data.round > 1 &&
+            get(/databases/$(database)/documents/artifacts/$(appId)/public/data/mafia_rooms/$(roomId)/privatePlayers/$(request.auth.uid)).data.role == 'detective'
+          )
         );
         allow create, delete: if request.auth != null &&
           get(/databases/$(database)/documents/artifacts/$(appId)/public/data/mafia_rooms/$(roomId)).data.hostUid == request.auth.uid;
