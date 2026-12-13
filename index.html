@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
     <meta name="theme-color" content="#050406">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -679,7 +681,7 @@
                     <div>
                         <div class="flex items-center gap-2">
                             <span id="brand-title" class="text-base sm:text-lg font-black tracking-wide text-[#D9D2C5]">القرية الملعونة</span>
-                            <span class="px-1.5 py-0.5 rounded bg-[#B80F1E] text-[10px] font-black text-white">+18</span>
+                            <span class="px-1.5 py-0.5 rounded bg-[#B80F1E] text-[10px] font-black text-white">+18 v5</span>
                         </div>
                         <div class="flex items-center gap-1.5 text-[11px] text-[#786E70]">
                             <span id="conn-dot" class="w-2 h-2 rounded-full bg-[#3A8F5C]"></span>
@@ -935,6 +937,7 @@
                     doctorWakeSub: 'اختر شخصاً لإنقاذه من الموت الليلة.',
                     detectiveWakeTitle: 'استيقظ صائد الأسرار',
                     detectiveWakeSub: 'اختر مشتبهاً به لكشف حقيقته.',
+                    detectiveFirstNightBlocked: 'لا يمكنك في هذه الليلة.',
                     detectiveLog: 'سجل التحقيقات',
                     isMafia: 'قاتل من المافيا!',
                     isInnocent: 'ناجٍ بريء',
@@ -1082,6 +1085,7 @@
                     doctorWakeSub: 'Choose one soul to save tonight.',
                     detectiveWakeTitle: 'Secret Hunter Awakens',
                     detectiveWakeSub: 'Select a suspect to inspect.',
+                    detectiveFirstNightBlocked: 'You cannot investigate on this night.',
                     detectiveLog: 'Investigation Log',
                     isMafia: 'MAFIA KILLER!',
                     isInnocent: 'Innocent Survivor',
@@ -1865,7 +1869,7 @@
             measurementId: "G-S4ZHBKDV07"
         };
 
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'mafia-cursed-v4';
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'mafia-cursed-v5';
         const activeFirebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
             ? JSON.parse(__firebase_config)
             : FIREBASE_CONFIG;
@@ -2170,30 +2174,41 @@
             },
 
             async startMatch() {
-                if (!this.isHost()) return;
-                const s = this.room.publicSettings;
-                const check = RulesEngine.validateLobby(this.room.publicPlayers, s);
-                if (!check.ok) { UIController.toast(check.reason, 'error'); return; }
+                if (!this.isHost() || !this.roomId) return;
+                const ref = FirebaseService.roomRef(this.roomId);
+                const prep = await runTransaction(FirebaseService.db, async (tx) => {
+                    const snap = await tx.get(ref);
+                    if (!snap.exists()) return { ok: false, reason: 'Room not found' };
+                    const d = snap.data();
+                    if (d.hostUid !== FirebaseService.user?.uid || d.phase !== 'LOBBY') return { ok: false, reason: '' };
+                    const s = d.publicSettings || this.room.publicSettings;
+                    const rawPlayers = Array.isArray(d.publicPlayers) ? d.publicPlayers : [];
+                    const check = RulesEngine.validateLobby(rawPlayers, s);
+                    if (!check.ok) return { ok: false, reason: check.reason };
 
-                const players = this.room.publicPlayers.map((p, i) => ({ ...p, seat: i + 1, alive: true, ready: p.isBot, revealedRole: null }));
-                const pool = [];
-                for (let i = 0; i < s.mafiaCount; i++) pool.push('mafia');
-                if (s.enableDoctor) pool.push('doctor');
-                if (s.enableDetective) pool.push('detective');
-                while (pool.length < players.length) pool.push('citizen');
-                for (let i = pool.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [pool[i], pool[j]] = [pool[j], pool[i]];
-                }
+                    const players = rawPlayers.map((p, i) => ({ ...p, seat: i + 1, alive: true, ready: p.isBot, revealedRole: null }));
+                    const pool = [];
+                    for (let i = 0; i < s.mafiaCount; i++) pool.push('mafia');
+                    if (s.enableDoctor) pool.push('doctor');
+                    if (s.enableDetective) pool.push('detective');
+                    while (pool.length < players.length) pool.push('citizen');
+                    for (let i = pool.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [pool[i], pool[j]] = [pool[j], pool[i]];
+                    }
 
-                const matchId = 'm_' + Date.now();
-                const mafiaUids = players.filter((_, idx) => pool[idx] === 'mafia').map(p => p.uid);
+                    const matchId = 'm_' + Date.now();
+                    const mafiaUids = players.filter((_, idx) => pool[idx] === 'mafia').map(p => p.uid);
+                    return { ok: true, players, pool, matchId, mafiaUids };
+                });
+                if (!prep.ok) { if (prep.reason) UIController.toast(prep.reason, 'error'); return; }
 
+                const { players, pool, matchId, mafiaUids } = prep;
                 await Promise.all(players.map((p, idx) => setDoc(FirebaseService.privatePlayerRef(this.roomId, p.uid), {
                     matchId, role: pool[idx], teammates: pool[idx] === 'mafia' ? mafiaUids.filter(id => id !== p.uid) : [], detectiveHistory: []
                 })));
 
-                await updateDoc(FirebaseService.roomRef(this.roomId), {
+                await updateDoc(ref, {
                     matchId, phase: 'ROLE_REVEAL', round: 1, publicPlayers: players, publicEvents: [], publicVotes: {},
                     accusedUid: null, verdictVotes: {}, revote: false,
                     morningAnnouncement: null, eliminatedThisPhase: null, winner: null, startedAt: Date.now(), phaseEndsAt: null, resolvedKeys: {}
@@ -2223,6 +2238,10 @@
                 const me = this.me();
                 if (!me || !me.alive || !this.myPrivate) return;
                 const { matchId, round, phase } = this.room;
+                if (phase === 'NIGHT_DETECTIVE' && round === 1 && targetUid !== 'skip') {
+                    UIController.toast(I18n.t('detectiveFirstNightBlocked'), 'error');
+                    return;
+                }
                 const key = `${matchId}_${round}_${phase}_${me.uid}`;
                 await setDoc(FirebaseService.privateActionRef(this.roomId, key), { matchId, round, phase, uid: me.uid, targetUid, createdAt: Date.now() });
                 if (phase === 'NIGHT_DETECTIVE' && this.myPrivate.role === 'detective' && targetUid !== 'skip') {
@@ -3030,7 +3049,15 @@
                 } else if (phase === 'NIGHT_DOCTOR' && me?.alive && priv?.role === 'doctor') {
                     canSelect = true; selectStyle = 'selected-doctor'; title = I18n.t('doctorWakeTitle'); subtitle = I18n.t('doctorWakeSub');
                 } else if (phase === 'NIGHT_DETECTIVE' && me?.alive && priv?.role === 'detective') {
-                    canSelect = true; selectStyle = 'selected-detective'; title = I18n.t('detectiveWakeTitle'); subtitle = I18n.t('detectiveWakeSub');
+                    title = I18n.t('detectiveWakeTitle');
+                    if (room.round === 1) {
+                        canSelect = false;
+                        subtitle = I18n.t('detectiveFirstNightBlocked');
+                    } else {
+                        canSelect = true;
+                        selectStyle = 'selected-detective';
+                        subtitle = I18n.t('detectiveWakeSub');
+                    }
                 } else if (phase === 'DISCUSSION') {
                     title = I18n.t('discussionTitle'); subtitle = room.morningAnnouncement || I18n.t('discussionSub');
                 } else if (phase === 'VOTING') {
@@ -3123,6 +3150,8 @@
                 if (isNight && canSelect) {
                     actionButtons.push(el('button', { disabled: !AppState.selectedTarget, class: 'btn-blood px-6 py-3 rounded-xl font-black text-sm flex-1 sm:flex-none', text: I18n.t('confirmAction'), onClick: () => AppState.submitNightAction(AppState.selectedTarget) }));
                     actionButtons.push(el('button', { class: 'btn-crypt px-4 py-3 rounded-xl font-bold text-xs', text: I18n.t('skipAction'), onClick: () => AppState.submitNightAction('skip') }));
+                } else if (phase === 'NIGHT_DETECTIVE' && me?.alive && priv?.role === 'detective' && room.round === 1) {
+                    actionButtons.push(el('div', { class: 'px-4 py-2.5 rounded-xl bg-[#C48B28]/20 border border-[#C48B28]/60 text-xs font-black text-[#F4EFE6]', text: I18n.t('detectiveFirstNightBlocked') }));
                 } else if (phase === 'DISCUSSION' && AppState.isHost()) {
                     actionButtons.push(el('button', { class: 'btn-crypt px-4 py-3 rounded-xl text-xs font-bold', text: I18n.t('extendTime'), onClick: () => AppState.extendDiscussion() }));
                     actionButtons.push(el('button', { class: 'btn-blood px-6 py-3 rounded-xl text-sm font-black', text: I18n.t('goToVote'), onClick: () => AppState.startVoting() }));
