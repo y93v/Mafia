@@ -662,6 +662,7 @@
         <p id="sleep-whisper" class="text-sm sm:text-base text-[#D9D2C5]/80 max-w-md transition-opacity duration-500">القتلة يتجولون بينكم الآن...</p>
         <div id="sleep-meta" class="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs">
             <span id="sleep-timer" class="px-3.5 py-1.5 rounded-full bg-[#1C0D12] border border-[#B80F1E]/50 font-mono text-[#E0162B] font-bold heart-pulse">00:00</span>
+            <span id="sleep-turn-tag" class="px-3.5 py-1.5 rounded-full bg-[#C48B28]/20 border border-[#C48B28]/60 text-[#F4EFE6] font-bold hidden"></span>
             <span id="sleep-role-tag" class="px-3.5 py-1.5 rounded-full bg-[#110A0D] border border-white/15 text-[#D9D2C5]"></span>
         </div>
     </div>
@@ -914,7 +915,7 @@
                     defenseDuration: 'مدة القفص والدفاع',
                     verdictDuration: 'مدة الحكم النهائي',
                     extraRulesTitle: 'قواعد إضافية',
-                    revealOnElim: 'كشف دور المقتول فوراً',
+                    revealOnElim: 'كشف دور الميت بعد موته',
                     docSelf: 'حماية الطبيب لنفسه',
                     secUnit: 'ث',
                     enabled: 'مفعّل',
@@ -938,6 +939,10 @@
                     detectiveWakeTitle: 'استيقظ صائد الأسرار',
                     detectiveWakeSub: 'اختر مشتبهاً به لكشف حقيقته.',
                     detectiveFirstNightBlocked: 'لا يمكنك في هذه الليلة.',
+                    turnNightStart: 'الليل يحل على القرية...',
+                    turnMafia: 'الدور الآن: القتلة (المافيا)',
+                    turnDoctor: 'الدور الآن: طبيب الطاعون',
+                    turnDetective: 'الدور الآن: صائد الأسرار',
                     detectiveLog: 'سجل التحقيقات',
                     isMafia: 'قاتل من المافيا!',
                     isInnocent: 'ناجٍ بريء',
@@ -1062,7 +1067,7 @@
                     defenseDuration: 'Cage Defense',
                     verdictDuration: 'Final Verdict',
                     extraRulesTitle: 'Extra Rules',
-                    revealOnElim: 'Reveal Role on Death',
+                    revealOnElim: 'Reveal Role After Death',
                     docSelf: 'Doctor Self-Protect',
                     secUnit: 's',
                     enabled: 'On',
@@ -1086,6 +1091,10 @@
                     detectiveWakeTitle: 'Secret Hunter Awakens',
                     detectiveWakeSub: 'Select a suspect to inspect.',
                     detectiveFirstNightBlocked: 'You cannot investigate on this night.',
+                    turnNightStart: 'Night falls on the village...',
+                    turnMafia: 'Current turn: Killers (Mafia)',
+                    turnDoctor: 'Current turn: Plague Doctor',
+                    turnDetective: 'Current turn: Secret Hunter',
                     detectiveLog: 'Investigation Log',
                     isMafia: 'MAFIA KILLER!',
                     isInnocent: 'Innocent Survivor',
@@ -1778,8 +1787,13 @@
             closed: false,
             whisperTimer: null,
             whisperIdx: 0,
-            set(shouldClose, { glow = 'rgba(120, 5, 15, 0.25)', roleTag = '', isDawn = false, wakeRole = null } = {}) {
+            set(shouldClose, { glow = 'rgba(120, 5, 15, 0.25)', roleTag = '', turnLabel = '', isDawn = false, wakeRole = null } = {}) {
                 document.documentElement.style.setProperty('--vignette-color', glow);
+                const turnEl = document.getElementById('sleep-turn-tag');
+                if (turnEl) {
+                    turnEl.textContent = turnLabel;
+                    turnEl.classList.toggle('hidden', !turnLabel);
+                }
                 const tagEl = document.getElementById('sleep-role-tag');
                 if (tagEl) {
                     tagEl.textContent = roleTag;
@@ -1830,7 +1844,7 @@
            MODULE 7: RULES & PRESETS
         ========================================================= */
         const PRESETS = {
-            classic: { mafiaCount: 1, enableDoctor: true, enableDetective: true, nightDuration: 20, discussionDuration: 90, votingDuration: 45, defenseDuration: 20, verdictDuration: 15, revealOnElim: true, docSelf: true },
+            classic: { mafiaCount: 1, enableDoctor: true, enableDetective: true, nightDuration: 20, discussionDuration: 90, votingDuration: 45, defenseDuration: 20, verdictDuration: 15, revealOnElim: false, docSelf: true },
             quick: { mafiaCount: 1, enableDoctor: true, enableDetective: true, nightDuration: 14, discussionDuration: 45, votingDuration: 25, defenseDuration: 15, verdictDuration: 10, revealOnElim: true, docSelf: true },
             massacre: { mafiaCount: 2, enableDoctor: true, enableDetective: true, nightDuration: 22, discussionDuration: 110, votingDuration: 40, defenseDuration: 25, verdictDuration: 15, revealOnElim: false, docSelf: false }
         };
@@ -1938,7 +1952,7 @@
 
         const AppState = {
             roomId: null, room: null, myPrivate: null, privateActions: {},
-            selectedTarget: null, roleCardFlipped: false, lastPhaseKey: '', tickTimer: null, _advancingKey: null,
+            selectedTarget: null, roleCardFlipped: false, lastPhaseKey: '', _lastRenderSig: '', tickTimer: null, _advancingKey: null,
 
             isHost() { return this.room && FirebaseService.user && this.room.hostUid === FirebaseService.user.uid; },
             me() { return this.room?.publicPlayers?.find(p => p.uid === FirebaseService.user?.uid) || null; },
@@ -2017,7 +2031,8 @@
 
                 FirebaseService.privUnsub = onSnapshot(FirebaseService.privatePlayerRef(this.roomId, FirebaseService.user.uid), (snap) => {
                     this.myPrivate = snap.exists() ? snap.data() : null;
-                    UIController.renderCurrent();
+                    if (this.room) this.onRoomUpdate();
+                    else UIController.renderCurrent();
                 }, () => {});
 
                 // Filtered strictly to the current player's own actions for Firestore Security Rules compliance
@@ -2095,7 +2110,7 @@
                 this.cleanupListeners();
                 Eyelids.set(false);
                 document.body.classList.remove('mode-day');
-                this.roomId = null; this.room = null; this.myPrivate = null; this.selectedTarget = null; this._advancingKey = null;
+                this.roomId = null; this.room = null; this.myPrivate = null; this.selectedTarget = null; this._advancingKey = null; this._lastRenderSig = '';
                 Prefs.lastRoomId = null; FirebaseService.saveUserPrefs();
                 document.getElementById('btn-room-code').classList.add('hidden');
                 document.getElementById('btn-leave').classList.add('hidden');
@@ -2242,6 +2257,8 @@
                     return;
                 }
                 const key = `${matchId}_${round}_${phase}_${me.uid}`;
+                if (this.privateActions[key]) return;
+                this.privateActions[key] = { matchId, round, phase, uid: me.uid, targetUid };
                 await setDoc(FirebaseService.privateActionRef(this.roomId, key), { matchId, round, phase, uid: me.uid, targetUid, createdAt: Date.now() });
                 if (phase === 'NIGHT_DETECTIVE' && this.myPrivate.role === 'detective' && targetUid !== 'skip') {
                     const targetPriv = await getDoc(FirebaseService.privatePlayerRef(this.roomId, targetUid));
@@ -2622,6 +2639,20 @@
                 const isNew = phaseKey !== this.lastPhaseKey;
                 if (isNew) { this.lastPhaseKey = phaseKey; this.selectedTarget = null; this.roleCardFlipped = false; }
 
+                const renderSig = JSON.stringify({
+                    matchId: this.room.matchId, phase, round, revote: !!this.room.revote,
+                    hostUid: this.room.hostUid, accusedUid: this.room.accusedUid, winner: this.room.winner,
+                    morningAnnouncement: this.room.morningAnnouncement, eliminatedThisPhase: this.room.eliminatedThisPhase,
+                    publicPlayers: this.room.publicPlayers, publicSettings: this.room.publicSettings,
+                    publicVotes: this.room.publicVotes, verdictVotes: this.room.verdictVotes,
+                    eventsLen: (this.room.publicEvents || []).length,
+                    myRole: this.myPrivate?.role, myMatch: this.myPrivate?.matchId,
+                    myHistLen: (this.myPrivate?.detectiveHistory || []).length,
+                    actionKeys: Object.keys(this.privateActions).sort()
+                });
+                if (!isNew && renderSig === this._lastRenderSig) return;
+                this._lastRenderSig = renderSig;
+
                 const isDayMode = phase === 'DISCUSSION' || phase === 'VOTING' || phase === 'DEFENSE' || phase === 'VERDICT';
                 document.body.classList.toggle('mode-day', isDayMode);
                 SporesCanvas.mode = isDayMode ? 'day' : 'night';
@@ -2661,12 +2692,18 @@
                     const alreadyActed = !!this.privateActions[myActionKey];
                     const wakeMafia = phase === 'NIGHT_MAFIA' && me.alive && role === 'mafia' && !alreadyActed;
                     const wakeDoctor = phase === 'NIGHT_DOCTOR' && me.alive && role === 'doctor' && !alreadyActed;
-                    const wakeDetective = phase === 'NIGHT_DETECTIVE' && me.alive && role === 'detective';
+                    const wakeDetective = phase === 'NIGHT_DETECTIVE' && me.alive && role === 'detective' && !alreadyActed;
+                    const turnMap = {
+                        NIGHT_START: I18n.t('turnNightStart'),
+                        NIGHT_MAFIA: I18n.t('turnMafia'),
+                        NIGHT_DOCTOR: I18n.t('turnDoctor'),
+                        NIGHT_DETECTIVE: I18n.t('turnDetective')
+                    };
 
                     if (wakeMafia) { AudioEngine.setPhaseMusic('mafia'); Eyelids.set(false, { glow: 'rgba(224, 22, 43, 0.45)', wakeRole: 'mafia' }); }
                     else if (wakeDoctor) { AudioEngine.setPhaseMusic('doctor'); Eyelids.set(false, { glow: 'rgba(58, 143, 92, 0.38)', wakeRole: 'doctor' }); }
                     else if (wakeDetective) { AudioEngine.setPhaseMusic('detective'); Eyelids.set(false, { glow: 'rgba(196, 139, 40, 0.38)', wakeRole: 'detective' }); }
-                    else { AudioEngine.setPhaseMusic('night'); Eyelids.set(true, { glow: 'rgba(0,0,0,0.8)', roleTag: me.alive ? (role ? I18n.role(role).name : '') : I18n.t('spectator') }); }
+                    else { AudioEngine.setPhaseMusic('night'); Eyelids.set(true, { glow: 'rgba(0,0,0,0.8)', roleTag: me.alive ? (role ? I18n.role(role).name : '') : I18n.t('spectator'), turnLabel: turnMap[phase] || '' }); }
                 } else {
                     const glowColor = (phase === 'DEFENSE' || phase === 'VERDICT')
                         ? 'rgba(224, 22, 43, 0.52)'
@@ -3053,18 +3090,21 @@
                 const phase = room.phase;
                 const isNight = phase.startsWith('NIGHT_');
 
+                const myActionKey = me ? `${room.matchId}_${room.round}_${phase}_${me.uid}` : '';
+                const alreadyActed = !!AppState.privateActions[myActionKey];
+
                 let canSelect = false, selectStyle = 'selected', title = '', subtitle = '';
                 if (phase === 'NIGHT_MAFIA' && me?.alive && priv?.role === 'mafia') {
-                    canSelect = true; selectStyle = 'selected'; title = I18n.t('mafiaWakeTitle'); subtitle = I18n.t('mafiaWakeSub');
+                    canSelect = !alreadyActed; selectStyle = 'selected'; title = I18n.t('mafiaWakeTitle'); subtitle = I18n.t('mafiaWakeSub');
                 } else if (phase === 'NIGHT_DOCTOR' && me?.alive && priv?.role === 'doctor') {
-                    canSelect = true; selectStyle = 'selected-doctor'; title = I18n.t('doctorWakeTitle'); subtitle = I18n.t('doctorWakeSub');
+                    canSelect = !alreadyActed; selectStyle = 'selected-doctor'; title = I18n.t('doctorWakeTitle'); subtitle = I18n.t('doctorWakeSub');
                 } else if (phase === 'NIGHT_DETECTIVE' && me?.alive && priv?.role === 'detective') {
                     title = I18n.t('detectiveWakeTitle');
                     if (room.round === 1) {
                         canSelect = false;
                         subtitle = I18n.t('detectiveFirstNightBlocked');
                     } else {
-                        canSelect = true;
+                        canSelect = !alreadyActed;
                         selectStyle = 'selected-detective';
                         subtitle = I18n.t('detectiveWakeSub');
                     }
