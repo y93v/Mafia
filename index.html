@@ -2199,6 +2199,11 @@
 
                     const matchId = 'm_' + Date.now();
                     const mafiaUids = players.filter((_, idx) => pool[idx] === 'mafia').map(p => p.uid);
+                    tx.update(ref, {
+                        matchId, phase: 'ROLE_REVEAL', round: 1, publicPlayers: players, publicEvents: [], publicVotes: {},
+                        accusedUid: null, verdictVotes: {}, revote: false,
+                        morningAnnouncement: null, eliminatedThisPhase: null, winner: null, startedAt: Date.now(), phaseEndsAt: null, resolvedKeys: {}
+                    });
                     return { ok: true, players, pool, matchId, mafiaUids };
                 });
                 if (!prep.ok) { if (prep.reason) UIController.toast(prep.reason, 'error'); return; }
@@ -2207,12 +2212,6 @@
                 await Promise.all(players.map((p, idx) => setDoc(FirebaseService.privatePlayerRef(this.roomId, p.uid), {
                     matchId, role: pool[idx], teammates: pool[idx] === 'mafia' ? mafiaUids.filter(id => id !== p.uid) : [], detectiveHistory: []
                 })));
-
-                await updateDoc(ref, {
-                    matchId, phase: 'ROLE_REVEAL', round: 1, publicPlayers: players, publicEvents: [], publicVotes: {},
-                    accusedUid: null, verdictVotes: {}, revote: false,
-                    morningAnnouncement: null, eliminatedThisPhase: null, winner: null, startedAt: Date.now(), phaseEndsAt: null, resolvedKeys: {}
-                });
             },
 
             async markReady() {
@@ -2326,25 +2325,31 @@
                 const s = this.room.publicSettings;
                 const nightMs = (s.nightDuration || 20) * 1000;
 
-                if (phase === 'NIGHT_START') {
-                    await this.runBotNightActions('NIGHT_MAFIA');
-                    await updateDoc(ref, { phase: 'NIGHT_MAFIA', phaseEndsAt: Date.now() + nightMs });
-                } else if (phase === 'NIGHT_MAFIA') {
-                    await this.runBotNightActions('NIGHT_DOCTOR');
-                    await updateDoc(ref, { phase: 'NIGHT_DOCTOR', phaseEndsAt: Date.now() + nightMs });
-                } else if (phase === 'NIGHT_DOCTOR') {
-                    await this.runBotNightActions('NIGHT_DETECTIVE');
-                    await updateDoc(ref, { phase: 'NIGHT_DETECTIVE', phaseEndsAt: Date.now() + nightMs });
-                } else if (phase === 'NIGHT_DETECTIVE') {
-                    await this.resolveNight();
-                } else if (phase === 'DISCUSSION') {
-                    await this.startVoting();
-                } else if (phase === 'VOTING') {
-                    await this.resolveVoting();
-                } else if (phase === 'DEFENSE') {
-                    await this.startVerdict();
-                } else if (phase === 'VERDICT') {
-                    await this.resolveVerdict();
+                try {
+                    if (phase === 'NIGHT_START') {
+                        await this.runBotNightActions('NIGHT_MAFIA');
+                        await updateDoc(ref, { phase: 'NIGHT_MAFIA', phaseEndsAt: Date.now() + nightMs });
+                    } else if (phase === 'NIGHT_MAFIA') {
+                        await this.runBotNightActions('NIGHT_DOCTOR');
+                        await updateDoc(ref, { phase: 'NIGHT_DOCTOR', phaseEndsAt: Date.now() + nightMs });
+                    } else if (phase === 'NIGHT_DOCTOR') {
+                        await this.runBotNightActions('NIGHT_DETECTIVE');
+                        await updateDoc(ref, { phase: 'NIGHT_DETECTIVE', phaseEndsAt: Date.now() + nightMs });
+                    } else if (phase === 'NIGHT_DETECTIVE') {
+                        await this.resolveNight();
+                    } else if (phase === 'DISCUSSION') {
+                        await this.startVoting();
+                    } else if (phase === 'VOTING') {
+                        await this.resolveVoting();
+                    } else if (phase === 'DEFENSE') {
+                        await this.startVerdict();
+                    } else if (phase === 'VERDICT') {
+                        await this.resolveVerdict();
+                    }
+                } catch (_) {
+                    await updateDoc(ref, { [`resolvedKeys.${idempKey}`]: false }).catch(() => {});
+                } finally {
+                    this._advancingKey = null;
                 }
             },
 
@@ -2755,6 +2760,7 @@
             renderCurrent() {
                 const root = document.getElementById('screen-root');
                 if (!AppState.room) { this.renderHome(root); return; }
+                if (!AppState.me()) { AppState.leaveRoom(false); return; }
                 const p = AppState.room.phase;
                 if (p === 'LOBBY') this.renderLobby(root);
                 else if (p === 'ROLE_REVEAL') this.renderRoleReveal(root);
@@ -2994,7 +3000,11 @@
             renderRoleReveal(root) {
                 const me = AppState.me();
                 const priv = AppState.myPrivate;
-                if (!me || !priv) return;
+                if (!me) return;
+                if (!priv) {
+                    root.replaceChildren(el('div', { class: 'my-auto text-center text-sm font-bold text-[#D9D2C5]/80 animate-pulse', text: I18n.lang === 'ar' ? 'جاري توزيع الأدوار...' : 'Dealing roles...' }));
+                    return;
+                }
                 const roleMeta = I18n.role(priv.role);
                 const readyCount = AppState.room.publicPlayers.filter(p => p.ready).length;
                 const teammates = (priv.teammates || []).map(uid => AppState.room.publicPlayers.find(p => p.uid === uid)?.name).filter(Boolean);
