@@ -231,7 +231,9 @@
             96% { transform: translate(1.5px, -0.5px) rotate(1.2deg); }
             98% { transform: translate(-1px, 0) rotate(0deg); }
         }
-        .char-alive:hover .avatar-svg { animation: charTwitch 1.2s ease-in-out infinite; }
+        @media (hover: hover) {
+            .char-alive:hover .avatar-svg { animation: charTwitch 1.2s ease-in-out infinite; }
+        }
 
         /* =========================================================
            2. TERRIFYING EYELIDS & SLEEP OVERLAY
@@ -467,12 +469,12 @@
         }
         .role-card-back { transform: rotateY(180deg); }
 
-        /* Subtle Fade Up */
+        /* Subtle Fade */
         @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(12px); }
-            to { opacity: 1; transform: translateY(0); }
+            from { opacity: 0; }
+            to { opacity: 1; }
         }
-        .fade-up { animation: fadeUp 0.45s var(--ease-horror) forwards; }
+        .fade-up { animation: fadeUp 0.25s var(--ease-horror) forwards; }
 
         /* Animated Horror Equalizer & Pulsing Audio CTA */
         @keyframes eqBounce {
@@ -714,7 +716,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection, getDocs, runTransaction, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection, getDocs, getDocsFromServer, runTransaction, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         /* =========================================================
            MODULE 1: HORROR SVG ART ENGINE (12 AVATARS + 4 ROLE CARDS)
@@ -2252,6 +2254,12 @@
                 const me = this.me();
                 if (!me || !me.alive || !this.myPrivate) return;
                 const { matchId, round, phase } = this.room;
+                const role = this.myPrivate.role;
+                if ((phase === 'NIGHT_MAFIA' && role !== 'mafia')
+                    || (phase === 'NIGHT_DOCTOR' && role !== 'doctor')
+                    || (phase === 'NIGHT_DETECTIVE' && role !== 'detective')) {
+                    return;
+                }
                 if (phase === 'NIGHT_DETECTIVE' && round === 1 && targetUid !== 'skip') {
                     UIController.toast(I18n.t('detectiveFirstNightBlocked'), 'error');
                     return;
@@ -2259,7 +2267,13 @@
                 const key = `${matchId}_${round}_${phase}_${me.uid}`;
                 if (this.privateActions[key]) return;
                 this.privateActions[key] = { matchId, round, phase, uid: me.uid, targetUid };
-                await setDoc(FirebaseService.privateActionRef(this.roomId, key), { matchId, round, phase, uid: me.uid, targetUid, createdAt: Date.now() });
+                try {
+                    await setDoc(FirebaseService.privateActionRef(this.roomId, key), { matchId, round, phase, uid: me.uid, targetUid, createdAt: Date.now() });
+                } catch (err) {
+                    delete this.privateActions[key];
+                    UIController.toast(I18n.lang === 'ar' ? 'تعذر حفظ الاختيار، حاول مرة أخرى' : 'Failed to save action, try again', 'error');
+                    return;
+                }
                 if (phase === 'NIGHT_DETECTIVE' && this.myPrivate.role === 'detective' && targetUid !== 'skip') {
                     const targetPriv = await getDoc(FirebaseService.privatePlayerRef(this.roomId, targetUid));
                     const isMafia = targetPriv.exists() && targetPriv.data().role === 'mafia';
@@ -2414,7 +2428,9 @@
 
             async resolveNight() {
                 const { matchId, round, publicPlayers, publicSettings, publicEvents } = this.room;
-                const actionsSnap = await getDocs(FirebaseService.privateActionsCol(this.roomId));
+                const actionsCol = FirebaseService.privateActionsCol(this.roomId);
+                let actionsSnap;
+                try { actionsSnap = await getDocsFromServer(actionsCol); } catch (_) { actionsSnap = await getDocs(actionsCol); }
                 const mafiaVotes = {};
                 let doctorTarget = null;
                 actionsSnap.forEach(d => {
@@ -2473,7 +2489,9 @@
             async resolveVoting() {
                 const { matchId, round, publicPlayers, publicSettings, publicEvents } = this.room;
                 const isRevote = !!this.room.revote;
-                const actionsSnap = await getDocs(FirebaseService.privateActionsCol(this.roomId));
+                const actionsCol = FirebaseService.privateActionsCol(this.roomId);
+                let actionsSnap;
+                try { actionsSnap = await getDocsFromServer(actionsCol); } catch (_) { actionsSnap = await getDocs(actionsCol); }
                 const votes = {};
                 actionsSnap.forEach(d => {
                     const a = d.data();
