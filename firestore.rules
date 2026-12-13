@@ -32,7 +32,12 @@ service cloud.firestore {
       match /privateActions/{actionId} {
         allow read: if request.auth != null && (
           resource.data.uid == request.auth.uid ||
-          get(/databases/$(database)/documents/artifacts/$(appId)/public/data/mafia_rooms/$(roomId)).data.hostUid == request.auth.uid
+          get(/databases/$(database)/documents/artifacts/$(appId)/public/data/mafia_rooms/$(roomId)).data.hostUid == request.auth.uid ||
+          (
+            resource.data.phase == 'NIGHT_MAFIA' &&
+            get(/databases/$(database)/documents/artifacts/$(appId)/public/data/mafia_rooms/$(roomId)).data.phase == 'NIGHT_MAFIA' &&
+            get(/databases/$(database)/documents/artifacts/$(appId)/public/data/mafia_rooms/$(roomId)/privatePlayers/$(request.auth.uid)).data.role == 'mafia'
+          )
         );
         allow create, update: if request.auth != null && (
           request.resource.data.uid == request.auth.uid ||
