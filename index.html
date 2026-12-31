@@ -27,21 +27,22 @@
             --bg-abyss: #050406;
             --bg-dried-blood: #110A0D;
             --surface-charred: #1C0D12;
-            --surface-glass: rgba(17, 10, 13, 0.82);
-            --surface-solid: #0E070A;
+            --surface-glass: rgba(14, 7, 10, 0.78);
+            --surface-solid: #0D0609;
 
             --blood-fresh: #B80F1E;
             --blood-bright: #E0162B;
             --toxic-green: #3A8F5C;
             --lantern-amber: #C48B28;
-            --pale-bone: #D9D2C5;
-            --corpse-ash: #786E70;
+            --pale-bone: #E4DDD0;
+            --corpse-ash: #94898C;
 
-            --border-scratch: rgba(184, 15, 30, 0.28);
-            --border-bone: rgba(217, 210, 197, 0.12);
-            --vignette-color: rgba(120, 5, 15, 0.25);
+            --border-scratch: rgba(184, 15, 30, 0.24);
+            --border-bone: rgba(228, 221, 208, 0.10);
+            --vignette-color: rgba(110, 5, 14, 0.24);
 
             --ease-horror: cubic-bezier(0.22, 1, 0.36, 1);
+            --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
             --font-ar: 'Tajawal', 'Cairo', sans-serif;
             --font-horror-en: 'Creepster', cursive;
             --font-drip-en: 'Nosifer', cursive;
@@ -219,64 +220,183 @@
         }
 
         /* Horror Panels & Tactile Buttons */
-        button, .seat-card { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+        button, .seat-card {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        button:focus-visible, input:focus-visible {
+            outline: 2px solid rgba(224, 22, 43, 0.85);
+            outline-offset: 2px;
+        }
+
         .horror-panel {
-            background: var(--surface-glass);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid var(--border-scratch);
-            box-shadow: 0 22px 55px -18px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(224, 22, 43, 0.14), inset 0 0 0 1px rgba(217, 210, 197, 0.03);
+            position: relative;
+            background: linear-gradient(165deg, rgba(20, 9, 13, 0.82) 0%, rgba(10, 5, 8, 0.88) 100%);
+            backdrop-filter: blur(18px) saturate(1.12);
+            -webkit-backdrop-filter: blur(18px) saturate(1.12);
+            border: 1px solid rgba(184, 15, 30, 0.26);
+            box-shadow:
+                0 26px 65px -20px rgba(0, 0, 0, 0.96),
+                inset 0 1px 0 rgba(255, 226, 210, 0.08),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.025);
         }
         .horror-panel-solid {
-            background: var(--surface-solid);
-            border: 1px solid var(--border-scratch);
-            box-shadow: 0 28px 65px -15px rgba(0, 0, 0, 0.98), inset 0 1px 0 rgba(217, 210, 197, 0.05);
+            position: relative;
+            background: linear-gradient(165deg, #160A0E 0%, #0A0507 100%);
+            border: 1px solid rgba(184, 15, 30, 0.32);
+            box-shadow:
+                0 30px 75px -18px rgba(0, 0, 0, 0.98),
+                inset 0 1px 0 rgba(255, 226, 210, 0.08);
         }
+
+        /* Header Pill Buttons (consistent palette with crimson theme) */
+        .hdr-btn {
+            background: rgba(24, 11, 16, 0.82);
+            color: var(--pale-bone);
+            border: 1px solid rgba(228, 221, 208, 0.11);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            transition: background-color 150ms ease, border-color 150ms ease, transform 140ms var(--ease-out);
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .hdr-btn:hover:not(:disabled) {
+                background: rgba(42, 16, 24, 0.92);
+                border-color: rgba(224, 22, 43, 0.45);
+            }
+        }
+        .hdr-btn:active:not(:disabled) { transform: scale(0.96); }
 
         .btn-blood {
-            background: linear-gradient(180deg, #D91427 0%, #8C0A16 100%);
-            color: #F4EFE6;
-            border: 1px solid rgba(255, 110, 120, 0.32);
-            box-shadow: 0 5px 0 #4B040A, 0 12px 26px -6px rgba(184, 15, 30, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-            transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.15s ease;
+            background: linear-gradient(180deg, #DC182B 0%, #9E0C1A 55%, #740712 100%);
+            color: #F7F2E9;
+            border: 1px solid rgba(255, 130, 140, 0.35);
+            box-shadow:
+                0 4px 0 #44040A,
+                0 14px 30px -8px rgba(224, 22, 43, 0.62),
+                inset 0 1px 0 rgba(255, 230, 230, 0.22);
+            transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out), filter 150ms ease;
             min-height: 46px;
         }
-        @media (hover: hover) {
-            .btn-blood:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+        @media (hover: hover) and (pointer: fine) {
+            .btn-blood:hover:not(:disabled) {
+                filter: brightness(1.08);
+                transform: translateY(-1px);
+                box-shadow: 0 5px 0 #44040A, 0 18px 34px -8px rgba(224, 22, 43, 0.78), inset 0 1px 0 rgba(255, 230, 230, 0.26);
+            }
         }
-        .btn-blood:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #4B040A; }
-        .btn-blood:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+        .btn-blood:active:not(:disabled) { transform: translateY(2px) scale(0.985); box-shadow: 0 2px 0 #44040A; }
+        .btn-blood:disabled { opacity: 0.38; cursor: not-allowed; box-shadow: none; }
 
         .btn-lantern {
-            background: linear-gradient(180deg, #D49A35 0%, #8E5F14 100%);
-            color: #090607;
-            border: 1px solid rgba(255, 224, 150, 0.38);
-            box-shadow: 0 4px 0 #4A3007, 0 10px 24px -6px rgba(196, 139, 40, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-            transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.15s ease;
+            background: linear-gradient(180deg, #DDA541 0%, #A9721A 100%);
+            color: #090506;
+            border: 1px solid rgba(255, 232, 175, 0.44);
+            box-shadow:
+                0 4px 0 #4A3007,
+                0 12px 26px -8px rgba(196, 139, 40, 0.48),
+                inset 0 1px 0 rgba(255, 255, 255, 0.32);
+            transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out), filter 150ms ease;
             min-height: 44px;
         }
-        @media (hover: hover) {
-            .btn-lantern:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+        @media (hover: hover) and (pointer: fine) {
+            .btn-lantern:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
         }
-        .btn-lantern:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #4A3007; }
+        .btn-lantern:active:not(:disabled) { transform: translateY(2px) scale(0.985); box-shadow: 0 2px 0 #4A3007; }
 
         .btn-crypt {
-            background: rgba(28, 13, 18, 0.86);
+            background: rgba(24, 11, 15, 0.86);
             color: var(--pale-bone);
-            border: 1px solid rgba(217, 210, 197, 0.18);
-            box-shadow: 0 3px 0 #070405, inset 0 1px 0 rgba(255, 255, 255, 0.04);
-            transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+            border: 1px solid rgba(228, 221, 208, 0.14);
+            box-shadow: 0 3px 0 #070305, inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 140ms var(--ease-out);
             min-height: 44px;
         }
-        @media (hover: hover) {
-            .btn-crypt:hover:not(:disabled) { background: rgba(45, 18, 25, 0.94); border-color: rgba(224, 22, 43, 0.5); }
+        @media (hover: hover) and (pointer: fine) {
+            .btn-crypt:hover:not(:disabled) { background: rgba(44, 17, 25, 0.94); border-color: rgba(224, 22, 43, 0.5); }
         }
-        .btn-crypt:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #070405; }
+        .btn-crypt:active:not(:disabled) { transform: translateY(2px) scale(0.985); box-shadow: 0 1px 0 #070305; }
+
+        /* Hero Title Glow & Ornament */
+        .hero-title-main {
+            background: linear-gradient(180deg, #FF4458 0%, #E0162B 52%, #9C0B19 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0 0 26px rgba(224, 22, 43, 0.48)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.85));
+        }
+
+        /* Avatar Portrait Tile */
+        .avatar-tile {
+            position: relative;
+            overflow: hidden;
+            border-radius: 1rem;
+            border: 1px solid rgba(228, 221, 208, 0.10);
+            background: linear-gradient(180deg, rgba(16, 8, 11, 0.92) 0%, rgba(7, 3, 5, 0.96) 100%);
+            transition: transform 170ms var(--ease-out), border-color 170ms ease, box-shadow 200ms ease;
+        }
+        .avatar-tile img {
+            transition: transform 280ms var(--ease-out), filter 200ms ease;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .avatar-tile:hover {
+                border-color: rgba(196, 139, 40, 0.65);
+                transform: translateY(-2px);
+                box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.95);
+            }
+            .avatar-tile:hover img {
+                transform: scale(1.06);
+            }
+        }
+        .avatar-tile:active { transform: scale(0.97); }
+        .avatar-tile.is-selected {
+            border-color: #E0162B;
+            box-shadow: 0 0 0 1.5px rgba(224, 22, 43, 0.7), 0 0 26px -4px rgba(224, 22, 43, 0.55);
+        }
+        .avatar-tile.is-selected .avatar-tile-check {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .avatar-tile-check {
+            position: absolute;
+            top: 0.45rem;
+            inset-inline-start: 0.45rem;
+            width: 1.35rem;
+            height: 1.35rem;
+            border-radius: 9999px;
+            background: linear-gradient(180deg, #E0162B, #9A0B18);
+            border: 1px solid rgba(255, 225, 225, 0.65);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 10px rgba(224, 22, 43, 0.75);
+            opacity: 0;
+            transform: scale(0.8);
+            transition: opacity 160ms var(--ease-out), transform 180ms var(--ease-out);
+            z-index: 3;
+        }
+
+        /* Crisp Dark Inputs */
+        .horror-input {
+            background: rgba(6, 3, 5, 0.92);
+            border: 1px solid rgba(184, 15, 30, 0.34);
+            color: #F4EFE6;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
+            transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+        }
+        .horror-input::placeholder { color: rgba(148, 137, 140, 0.7); }
+        .horror-input:focus {
+            border-color: #E0162B;
+            background: rgba(12, 5, 8, 0.96);
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65), 0 0 0 3px rgba(224, 22, 43, 0.22);
+            outline: none;
+        }
 
         /* Glitch / Flicker Horror Title */
         @keyframes horrorFlicker {
-            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; text-shadow: 0 0 18px rgba(224, 22, 43, 0.65); }
-            20%, 24%, 55% { opacity: 0.68; text-shadow: -2px 0 #E0162B, 2px 0 #3A8F5C; }
+            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; }
+            20%, 24%, 55% { opacity: 0.78; }
         }
         .horror-flicker { animation: horrorFlicker 6.5s infinite; }
 
@@ -287,7 +407,7 @@
             96% { transform: translate(1.5px, -0.5px) rotate(1.2deg); }
             98% { transform: translate(-1px, 0) rotate(0deg); }
         }
-        @media (hover: hover) {
+        @media (hover: hover) and (pointer: fine) {
             .char-alive:hover .avatar-svg { animation: charTwitch 1.2s ease-in-out infinite; }
         }
 
@@ -535,12 +655,30 @@
         }
         .role-card-back { transform: rotateY(180deg); }
 
-        /* Subtle Fade */
+        /* Subtle Fade + Lift */
         @keyframes fadeUp {
-            from { opacity: 0; }
-            to { opacity: 1; }
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
         }
-        .fade-up { animation: fadeUp 0.25s var(--ease-horror) forwards; }
+        .fade-up { animation: fadeUp 240ms var(--ease-out) forwards; }
+
+        /* Modal smooth scale-in */
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.95) translateY(6px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-card-in { animation: modalIn 200ms var(--ease-out) forwards; }
+
+        /* Subtle Gothic Corner Accents */
+        .gothic-frame {
+            position: relative;
+            background: linear-gradient(165deg, rgba(26, 10, 15, 0.90) 0%, rgba(10, 5, 8, 0.95) 100%);
+            border: 1px solid rgba(196, 139, 40, 0.28);
+            box-shadow:
+                0 22px 54px -18px rgba(0, 0, 0, 0.95),
+                inset 0 1px 0 rgba(255, 224, 160, 0.14),
+                inset 0 0 36px rgba(184, 15, 30, 0.08);
+        }
 
         /* Animated Horror Equalizer & Pulsing Audio CTA */
         @keyframes eqBounce {
@@ -655,12 +793,6 @@
         }
 
         /* Phase 2 Visual Polish Utilities */
-        .gothic-frame {
-            position: relative;
-            background: linear-gradient(165deg, rgba(24, 10, 14, 0.92) 0%, rgba(9, 5, 7, 0.96) 100%);
-            border: 1px solid rgba(196, 139, 40, 0.28);
-            box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.96), inset 0 1px 0 rgba(196, 139, 40, 0.16), inset 0 0 32px rgba(184, 15, 30, 0.08);
-        }
         .ritual-divider {
             display: flex;
             align-items: center;
@@ -766,18 +898,18 @@
 
     <!-- Main App Shell -->
     <div id="app-shell">
-        <header class="sticky top-0 z-40 border-b border-[#B80F1E]/30 bg-[#050406]/85 backdrop-blur-md">
-            <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+        <header class="sticky top-0 z-40 border-b border-[#B80F1E]/25 bg-[#070305]/82 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.65)]">
+            <div class="max-w-6xl mx-auto px-3.5 sm:px-6 py-2.5 flex items-center justify-between gap-2">
                 <!-- Brand -->
-                <div class="flex items-center gap-2.5">
-                    <div id="brand-logo-slot" class="w-10 h-10 rounded-xl bg-[#1C0D12] border border-[#B80F1E]/50 flex items-center justify-center shrink-0 shadow-lg"></div>
+                <div class="flex items-center gap-3">
+                    <div id="brand-logo-slot" class="w-10 h-10 rounded-xl bg-gradient-to-b from-[#250E15] to-[#110609] border border-[#B80F1E]/55 flex items-center justify-center shrink-0 shadow-[0_0_20px_-4px_rgba(224,22,43,0.45)]"></div>
                     <div>
                         <div class="flex items-center gap-2">
-                            <span id="brand-title" class="text-base sm:text-lg font-black tracking-wide text-[#D9D2C5]">القرية الملعونة</span>
-                            <span class="px-1.5 py-0.5 rounded bg-[#B80F1E] text-[10px] font-black text-white">+18 v5</span>
+                            <span id="brand-title" class="text-base sm:text-lg font-black tracking-wide text-[#F4EFE6]">القرية الملعونة</span>
+                            <span class="px-1.5 py-0.5 rounded-md bg-[#B80F1E]/90 border border-[#FF6B78]/35 text-[10px] font-black text-white tracking-wide">+18</span>
                         </div>
-                        <div class="flex items-center gap-1.5 text-[11px] text-[#786E70]">
-                            <span id="conn-dot" class="w-2 h-2 rounded-full bg-[#3A8F5C]"></span>
+                        <div class="flex items-center gap-1.5 text-[11px] text-[#94898C] font-medium">
+                            <span id="conn-dot" class="w-2 h-2 rounded-full bg-[#3A8F5C] shadow-[0_0_8px_#3A8F5C]"></span>
                             <span id="conn-label">متصل</span>
                         </div>
                     </div>
@@ -785,16 +917,16 @@
 
                 <!-- Header Actions -->
                 <div class="flex items-center gap-1.5 sm:gap-2">
-                    <button id="btn-room-code" class="hidden px-3 py-1.5 rounded-lg bg-[#181B22] hover:bg-[#222631] border border-[#C5A46D]/35 text-[#C5A46D] font-mono text-xs sm:text-sm font-bold items-center gap-1.5 min-h-[38px]" title="Copy Room Code"></button>
-                    <button id="btn-lang" class="px-2.5 py-1.5 rounded-lg bg-[#181B22] hover:bg-[#222631] border border-white/10 text-xs font-semibold text-[#EAE5DC] min-h-[38px]">EN</button>
-                    <button id="btn-sound" class="btn-horror-audio-pulse px-2.5 py-1.5 rounded-lg border text-[#EAE5DC] text-xs font-bold min-h-[38px] flex items-center gap-1.5 transition" aria-label="Toggle Horror Audio"></button>
-                    <button id="btn-settings" class="p-2 rounded-lg bg-[#181B22] hover:bg-[#222631] border border-white/10 text-[#EAE5DC] min-h-[38px] min-w-[38px] flex items-center justify-center" aria-label="Settings"></button>
-                    <button id="btn-leave" class="hidden p-2 rounded-lg bg-[#A61D35]/20 hover:bg-[#A61D35]/35 border border-[#A61D35]/40 text-[#EAE5DC] min-h-[38px] min-w-[38px] items-center justify-center" aria-label="Leave Room"></button>
+                    <button id="btn-room-code" class="hidden hdr-btn px-3 py-1.5 rounded-xl border-[#C48B28]/40 text-[#E5B354] font-mono text-xs sm:text-sm font-bold items-center gap-1.5 min-h-[38px]" title="Copy Room Code"></button>
+                    <button id="btn-lang" class="hdr-btn px-3 py-1.5 rounded-xl text-xs font-bold min-h-[38px]">EN</button>
+                    <button id="btn-sound" class="btn-horror-audio-pulse px-3 py-1.5 rounded-xl border text-[#F4EFE6] text-xs font-bold min-h-[38px] flex items-center gap-1.5 transition" aria-label="Toggle Horror Audio"></button>
+                    <button id="btn-settings" class="hdr-btn p-2 rounded-xl min-h-[38px] min-w-[38px] flex items-center justify-center" aria-label="Settings"></button>
+                    <button id="btn-leave" class="hidden p-2 rounded-xl bg-[#B80F1E]/20 hover:bg-[#B80F1E]/38 border border-[#E0162B]/45 text-[#F4EFE6] min-h-[38px] min-w-[38px] items-center justify-center transition" aria-label="Leave Room"></button>
                 </div>
             </div>
         </header>
 
-        <main id="main-view" class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-5 py-4 sm:py-6 flex flex-col">
+        <main id="main-view" class="flex-1 w-full max-w-6xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 flex flex-col">
             <div id="loading-view" class="flex-1 flex flex-col items-center justify-center py-20 text-center">
                 <div id="loading-spinner" class="w-12 h-12 rounded-full border-2 border-[#B80F1E]/25 border-t-[#E0162B] animate-spin mb-4"></div>
                 <p id="loading-text" class="text-sm text-[#786E70] max-w-md leading-relaxed">تُفتح أبواب القرية الملعونة...</p>
@@ -904,12 +1036,14 @@
                 <path d="M22 29 L24 38 L22 41 L20 38 Z" fill="#B80F1E"/>
             </svg>`,
             avatar(avatarId, alive = true, sizeClass = 'w-12 h-12') {
-                const PAINTED_AVATARS = new Set(['plague', 'doll', 'ghost', 'butcher', 'nun', 'skull', 'clown', 'vampire', 'woodsman']);
+                const PAINTED_AVATARS = new Set(['plague', 'doll', 'ghost', 'butcher', 'nun', 'skull', 'clown', 'faceless', 'vampire', 'asylum', 'raven', 'woodsman']);
                 if (PAINTED_AVATARS.has(avatarId)) {
                     const scratchSvg = !alive
                         ? `<svg viewBox="0 0 100 100" class="absolute inset-0 w-full h-full pointer-events-none"><path d="M22 24 L78 76 M78 24 L22 76" stroke="#E0162B" stroke-width="7" stroke-linecap="round" opacity="0.9"/></svg>`
                         : '';
-                    return `<div class="avatar-svg relative ${sizeClass} shrink-0 rounded-full overflow-hidden border border-white/15 bg-[#070406] shadow-lg"><img src="assets/av-${avatarId}.jpg" class="w-full h-full object-cover object-top ${!alive ? 'grayscale contrast-125 opacity-55' : ''}" alt="" />${scratchSvg}</div>`;
+                    const isSquareTile = sizeClass.includes('rounded-none');
+                    const shapeCls = isSquareTile ? 'rounded-none border-0' : 'rounded-full border border-white/15 shadow-lg';
+                    return `<div class="avatar-svg relative ${sizeClass} shrink-0 overflow-hidden bg-[#070406] ${shapeCls}"><img src="assets/av-${avatarId}.jpg" loading="lazy" decoding="async" class="w-full h-full object-cover object-top ${!alive ? 'grayscale contrast-125 opacity-55' : ''}" alt="" />${scratchSvg}</div>`;
                 }
                 const av = HORROR_AVATARS.find(a => a.id === avatarId) || HORROR_AVATARS[0];
                 const scratch = !alive ? `<path d="M22 24 L78 76 M78 24 L22 76" stroke="#E0162B" stroke-width="6" stroke-linecap="round" opacity="0.88"/>` : '';
@@ -2113,21 +2247,31 @@
                 const flash = this.flashStrength;
                 const t = this.elapsed;
 
-                // 1. Storm Sky Glow & Blood Moon behind clouds
-                const moonX = w * 0.72;
-                const moonY = h * 0.17;
-                const moonR = Math.max(24, Math.min(54, w * 0.045));
-                const moonGlow = ctx.createRadialGradient(moonX, moonY, moonR * 0.2, moonX, moonY, moonR * 4.5);
-                moonGlow.addColorStop(0, `rgba(224, 22, 43, ${0.42 + flash * 0.35})`);
-                moonGlow.addColorStop(0.45, `rgba(130, 10, 22, ${0.18 + flash * 0.22})`);
+                // 1. Storm Sky Glow & Blood Moon behind clouds (soft painterly glow, no flat red disc)
+                const moonX = w * 0.78;
+                const moonY = h * 0.15;
+                const moonR = Math.max(20, Math.min(44, w * 0.036));
+                const moonGlow = ctx.createRadialGradient(moonX, moonY, moonR * 0.15, moonX, moonY, moonR * 4.8);
+                moonGlow.addColorStop(0, `rgba(224, 22, 43, ${0.34 + flash * 0.35})`);
+                moonGlow.addColorStop(0.4, `rgba(130, 10, 22, ${0.16 + flash * 0.22})`);
                 moonGlow.addColorStop(1, 'rgba(5, 4, 6, 0)');
                 ctx.fillStyle = moonGlow;
                 ctx.beginPath();
-                ctx.arc(moonX, moonY, moonR * 4.5, 0, Math.PI * 2);
+                ctx.arc(moonX, moonY, moonR * 4.8, 0, Math.PI * 2);
                 ctx.fill();
 
                 ctx.save();
-                ctx.fillStyle = flash > 0.2 ? 'rgba(255, 225, 225, 0.85)' : 'rgba(196, 30, 44, 0.62)';
+                const moonDisc = ctx.createRadialGradient(moonX - moonR * 0.22, moonY - moonR * 0.2, moonR * 0.1, moonX, moonY, moonR);
+                if (flash > 0.2) {
+                    moonDisc.addColorStop(0, 'rgba(255, 232, 232, 0.85)');
+                    moonDisc.addColorStop(0.75, 'rgba(224, 60, 74, 0.55)');
+                    moonDisc.addColorStop(1, 'rgba(130, 14, 24, 0)');
+                } else {
+                    moonDisc.addColorStop(0, 'rgba(218, 42, 54, 0.52)');
+                    moonDisc.addColorStop(0.68, 'rgba(136, 14, 24, 0.38)');
+                    moonDisc.addColorStop(1, 'rgba(40, 4, 10, 0)');
+                }
+                ctx.fillStyle = moonDisc;
                 ctx.beginPath();
                 ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
                 ctx.fill();
@@ -2326,10 +2470,10 @@
             },
 
             drawHauntedHouse(ctx, w, h, t, flash) {
-                const houseW = Math.max(175, Math.min(340, w * 0.29));
+                const houseW = Math.max(165, Math.min(310, w * 0.26));
                 const houseH = houseW * 0.86;
-                const cx = w < 640 ? w * 0.50 : w * 0.24;
-                const baseY = h * 0.795;
+                const cx = w < 640 ? w * 0.50 : w * 0.12;
+                const baseY = h * 0.815;
 
                 ctx.save();
                 ctx.translate(cx, baseY);
@@ -3968,65 +4112,100 @@
                 const nameInput = el('input', {
                     type: 'text', maxlength: 18, value: Prefs.playerName || '',
                     placeholder: I18n.t('namePlaceholder'),
-                    class: 'w-full px-4 py-3 rounded-xl bg-[#050406]/90 border border-[#B80F1E]/45 focus:border-[#E0162B] focus:ring-2 focus:ring-[#E0162B]/25 text-[#D9D2C5] placeholder-[#786E70] text-sm font-bold transition'
+                    class: 'horror-input w-full px-4 py-3 rounded-xl text-sm font-bold'
                 });
                 const codeInput = el('input', {
                     type: 'text', maxlength: 4, value: inviteCode.toUpperCase(), placeholder: 'XXXX',
-                    class: 'w-2/5 px-3 py-3 rounded-xl bg-[#050406]/90 border border-[#C48B28]/40 focus:border-[#E0162B] focus:ring-2 focus:ring-[#E0162B]/25 text-center font-mono tracking-[0.25em] uppercase text-[#E0162B] text-base font-bold transition'
+                    class: 'horror-input w-2/5 px-3 py-3 rounded-xl border-[#C48B28]/45 text-center font-mono tracking-[0.25em] uppercase text-[#F4EFE6] text-base font-bold'
                 });
 
                 const getAv = (id) => HORROR_AVATARS.find(a => a.id === id) || HORROR_AVATARS[0];
                 const curAv = getAv(Prefs.avatarId);
-                const previewSvgWrap = el('div', { class: 'w-20 h-20 rounded-2xl bg-[#070305] border-2 border-[#E0162B]/70 shadow-[0_0_25px_rgba(224,22,43,0.35)] flex items-center justify-center shrink-0 p-1' }, [
-                    svgNode(HorrorArt.avatar(curAv.id, true, 'w-16 h-16'))
+                const previewSvgWrap = el('div', { class: 'w-20 h-20 rounded-2xl bg-[#070305] border-2 border-[#E0162B]/75 shadow-[0_0_28px_-4px_rgba(224,22,43,0.45)] flex items-center justify-center shrink-0 overflow-hidden' }, [
+                    svgNode(HorrorArt.avatar(curAv.id, true, 'w-full h-full rounded-none border-0'))
                 ]);
-                const previewNameEl = el('div', { class: 'text-base sm:text-lg font-black text-[#F4EFE6]', text: I18n.lang === 'ar' ? curAv.ar : curAv.en });
-                const previewSubEl = el('div', { class: 'text-[11px] font-bold text-[#C48B28] tracking-wide uppercase', text: I18n.lang === 'ar' ? 'الشخصية المختارة' : 'Selected Vessel' });
+                const previewNameEl = el('div', { class: 'text-lg sm:text-xl font-black text-[#F7F2E9] tracking-tight', text: I18n.lang === 'ar' ? curAv.ar : curAv.en });
+                const previewSubEl = el('div', { class: 'text-[10px] font-black text-[#D49A35] tracking-[0.14em] uppercase', text: I18n.lang === 'ar' ? 'الشخصية المختارة' : 'Selected Vessel' });
+
+                const checkIcon = `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
 
                 const avatarButtons = HORROR_AVATARS.map(av => {
                     const selected = Prefs.avatarId === av.id;
+                    const nameLabel = I18n.lang === 'ar' ? av.ar : av.en;
                     return el('button', {
                         type: 'button',
                         dataset: { avId: av.id },
-                        title: I18n.lang === 'ar' ? av.ar : av.en,
-                        class: `p-2 rounded-2xl border flex flex-col items-center gap-1.5 transition duration-200 ${selected ? 'bg-[#B80F1E]/25 border-[#E0162B] ring-2 ring-[#E0162B]/35 shadow-[0_0_20px_rgba(224,22,43,0.3)]' : 'bg-[#070406]/85 border-white/10 hover:border-[#C48B28]/60 hover:bg-[#14090D]/90'}`,
+                        title: nameLabel,
+                        'aria-pressed': String(selected),
+                        class: `avatar-tile aspect-[4/4.5] flex flex-col justify-end text-center ${selected ? 'is-selected' : ''}`,
                         onClick: () => {
                             HorrorAudio.click();
                             Prefs.avatarId = av.id;
                             FirebaseService.saveUserPrefs();
-                            previewSvgWrap.replaceChildren(svgNode(HorrorArt.avatar(av.id, true, 'w-16 h-16')));
-                            previewNameEl.textContent = I18n.lang === 'ar' ? av.ar : av.en;
+                            previewSvgWrap.replaceChildren(svgNode(HorrorArt.avatar(av.id, true, 'w-full h-full rounded-none border-0')));
+                            previewNameEl.textContent = nameLabel;
                             avatarButtons.forEach(btn => {
                                 const isSel = btn.dataset.avId === av.id;
-                                btn.className = `p-2 rounded-2xl border flex flex-col items-center gap-1.5 transition duration-200 ${isSel ? 'bg-[#B80F1E]/25 border-[#E0162B] ring-2 ring-[#E0162B]/35 shadow-[0_0_20px_rgba(224,22,43,0.3)]' : 'bg-[#070406]/85 border-white/10 hover:border-[#C48B28]/60 hover:bg-[#14090D]/90'}`;
+                                btn.classList.toggle('is-selected', isSel);
+                                btn.setAttribute('aria-pressed', String(isSel));
                             });
                         }
                     }, [
-                        svgNode(HorrorArt.avatar(av.id, true, 'w-12 h-12 sm:w-14 sm:h-14')),
-                        el('span', { class: 'text-[10px] sm:text-[11px] font-bold text-[#D9D2C5] leading-tight text-center line-clamp-2 w-full', text: I18n.lang === 'ar' ? av.ar : av.en })
+                        el('div', { class: 'absolute inset-0' }, [
+                            svgNode(HorrorArt.avatar(av.id, true, 'w-full h-full rounded-none border-0'))
+                        ]),
+                        el('div', { class: 'absolute inset-0 bg-gradient-to-t from-[#060204] via-[#060204]/25 to-transparent pointer-events-none' }),
+                        el('span', { class: 'avatar-tile-check', 'aria-hidden': 'true' }, [svgNode(checkIcon)]),
+                        el('span', { class: 'relative z-[2] px-2 pb-2 pt-4 text-[11px] sm:text-xs font-extrabold text-[#F4EFE6] drop-shadow-[0_1px_6px_rgba(0,0,0,0.95)] leading-tight line-clamp-1 w-full', text: nameLabel })
                     ]);
                 });
-                const avatarPicker = el('div', { class: 'grid grid-cols-3 sm:grid-cols-4 gap-2.5' }, avatarButtons);
+                const avatarPicker = el('div', { class: 'grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3' }, avatarButtons);
 
                 const reconnectBanner = Prefs.lastRoomId ? el('div', {
-                    class: 'gothic-frame rounded-2xl p-4 flex items-center justify-between gap-3 mb-5'
+                    class: 'gothic-frame rounded-2xl px-4 py-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3 mb-5 border-[#C48B28]/45'
                 }, [
-                    el('div', {}, [
-                        el('div', { class: 'text-xs text-[#E0162B] font-black', text: I18n.t('reconnectTitle') }),
-                        el('div', { class: 'text-sm font-mono font-bold text-[#F4EFE6] tracking-widest mt-0.5', text: Prefs.lastRoomId })
+                    el('div', { class: 'flex items-center gap-3' }, [
+                        el('span', { class: 'w-2.5 h-2.5 rounded-full bg-[#E0162B] shadow-[0_0_12px_#E0162B] heart-pulse shrink-0' }),
+                        el('div', {}, [
+                            el('div', { class: 'text-xs text-[#E5B354] font-black', text: I18n.t('reconnectTitle') }),
+                            el('div', { class: 'text-xs text-[#94898C] mt-0.5 flex items-center gap-1.5' }, [
+                                el('span', { text: I18n.t('roomCode') + ':' }),
+                                el('span', { class: 'font-mono font-black text-[#F4EFE6] tracking-[0.2em] px-2 py-0.5 rounded bg-black/50 border border-white/10', text: Prefs.lastRoomId })
+                            ])
+                        ])
                     ]),
-                    el('button', {
-                        class: 'btn-lantern px-4 py-2 rounded-xl text-xs font-black',
-                        text: I18n.t('reconnectBtn'),
-                        onClick: () => { HorrorAudio.click(); AppState.joinRoom(Prefs.lastRoomId, nameInput.value.trim() || Prefs.playerName || 'Survivor'); }
-                    })
+                    el('div', { class: 'flex items-center gap-2' }, [
+                        el('button', {
+                            type: 'button',
+                            class: 'btn-lantern px-4 py-2 rounded-xl text-xs font-black min-h-[40px]',
+                            text: I18n.t('reconnectBtn'),
+                            onClick: () => { HorrorAudio.click(); AppState.joinRoom(Prefs.lastRoomId, nameInput.value.trim() || Prefs.playerName || 'Survivor'); }
+                        }),
+                        el('button', {
+                            type: 'button',
+                            class: 'hdr-btn w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold text-[#94898C] hover:text-[#F4EFE6]',
+                            title: I18n.t('close'),
+                            'aria-label': I18n.t('close'),
+                            text: '✕',
+                            onClick: () => {
+                                HorrorAudio.click();
+                                Prefs.lastRoomId = '';
+                                FirebaseService.saveUserPrefs();
+                                this.renderCurrent();
+                            }
+                        })
+                    ])
                 ]) : null;
 
-                const wrap = el('div', { class: `max-w-5xl w-full mx-auto my-auto py-2 ${this._isScreenTransition ? 'fade-up' : ''}` }, [
-                    el('div', { class: 'text-center mb-6' }, [
-                        el('h1', { class: 'text-4xl sm:text-5xl font-black text-[#E0162B] horror-flicker tracking-tight', text: I18n.t('brand') }),
-                        el('p', { class: 'font-creep text-sm sm:text-base text-[#C48B28] tracking-[0.22em] mt-1.5', text: 'THE CURSED VILLAGE • +18' }),
-                        el('p', { class: 'text-xs sm:text-sm text-[#D9D2C5]/80 mt-2 max-w-md mx-auto', text: I18n.t('tagline') })
+                const wrap = el('div', { class: `max-w-5xl w-full mx-auto my-auto py-1 sm:py-2 ${this._isScreenTransition ? 'fade-up' : ''}` }, [
+                    el('div', { class: 'text-center mb-5 sm:mb-7' }, [
+                        el('div', { class: 'inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1C0A10]/85 border border-[#B80F1E]/35 text-[10px] sm:text-[11px] font-bold text-[#D49A35] tracking-[0.18em] uppercase mb-2.5 shadow-lg' }, [
+                            el('span', { class: 'w-1.5 h-1.5 rounded-full bg-[#E0162B]' }),
+                            el('span', { class: 'font-creep tracking-[0.22em]', text: 'THE CURSED VILLAGE • +18' }),
+                            el('span', { class: 'w-1.5 h-1.5 rounded-full bg-[#E0162B]' })
+                        ]),
+                        el('h1', { class: 'hero-title-main text-4xl sm:text-5xl md:text-6xl font-black horror-flicker tracking-tight leading-[1.12]', text: I18n.t('brand') }),
+                        el('p', { class: 'text-xs sm:text-sm text-[#E4DDD0]/75 mt-2 max-w-md mx-auto font-medium', text: I18n.t('tagline') })
                     ]),
                     reconnectBanner,
                     el('div', { class: 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch' }, [
@@ -4034,20 +4213,24 @@
                             el('div', { class: 'space-y-4' }, [
                                 el('div', { class: 'gothic-frame rounded-2xl p-3.5 flex items-center gap-3.5' }, [
                                     previewSvgWrap,
-                                    el('div', { class: 'min-w-0' }, [
+                                    el('div', { class: 'min-w-0 flex-1' }, [
                                         previewSubEl,
                                         previewNameEl,
-                                        el('div', { class: 'text-[11px] text-[#786E70] mt-0.5', text: I18n.lang === 'ar' ? 'جاهز لدخول القرية الملعونة' : 'Ready to enter the village' })
+                                        el('div', { class: 'inline-flex items-center gap-1.5 text-[11px] text-[#94898C] mt-1' }, [
+                                            el('span', { class: 'w-1.5 h-1.5 rounded-full bg-[#3A8F5C]' }),
+                                            el('span', { text: I18n.lang === 'ar' ? 'جاهز لدخول القرية الملعونة' : 'Ready to enter the village' })
+                                        ])
                                     ])
                                 ]),
                                 el('div', {}, [
-                                    el('label', { class: 'block text-xs font-bold text-[#C48B28] mb-1.5', text: I18n.t('yourName') }),
+                                    el('label', { class: 'block text-xs font-extrabold text-[#D49A35] mb-1.5', text: I18n.t('yourName') }),
                                     nameInput
                                 ])
                             ]),
                             el('div', { class: 'space-y-3.5' }, [
                                 el('button', {
-                                    class: 'btn-blood w-full py-3.5 rounded-xl font-black text-base',
+                                    type: 'button',
+                                    class: 'btn-blood w-full py-3.5 rounded-xl font-black text-base tracking-wide',
                                     text: I18n.t('createRoom'),
                                     onClick: async (e) => {
                                         HorrorAudio.confirm();
@@ -4058,10 +4241,11 @@
                                         try { await AppState.createRoom(n); } finally { btn.disabled = false; }
                                     }
                                 }),
-                                el('div', { class: 'ritual-divider', text: I18n.lang === 'ar' ? 'أو' : 'OR' }),
-                                el('div', { class: 'flex gap-2' }, [
+                                el('div', { class: 'ritual-divider', text: I18n.lang === 'ar' ? 'أو انضم لغرفة قائمة' : 'OR JOIN A ROOM' }),
+                                el('div', { class: 'flex gap-2.5' }, [
                                     codeInput,
                                     el('button', {
+                                        type: 'button',
                                         class: 'btn-crypt flex-1 py-3 rounded-xl font-bold text-sm',
                                         text: I18n.t('joinRoom'),
                                         onClick: async (e) => {
@@ -4076,17 +4260,19 @@
                                         }
                                     })
                                 ]),
-                                el('div', { class: 'flex items-center justify-center gap-4 pt-2 border-t border-white/10' }, [
-                                    el('button', { class: 'text-xs text-[#786E70] hover:text-[#E0162B] font-bold transition', text: I18n.t('howToPlay'), onClick: () => this.openHowToPlay() }),
-                                    el('span', { class: 'text-white/15', text: '•' }),
-                                    el('button', { class: 'text-xs text-[#786E70] hover:text-[#E0162B] font-bold transition', text: I18n.t('settings'), onClick: () => this.openSettings() })
+                                el('div', { class: 'grid grid-cols-2 gap-2 pt-3 border-t border-white/10' }, [
+                                    el('button', { type: 'button', class: 'hdr-btn py-2.5 rounded-xl text-xs font-bold text-[#D9D2C5] hover:text-[#F4EFE6]', text: I18n.t('howToPlay'), onClick: () => this.openHowToPlay() }),
+                                    el('button', { type: 'button', class: 'hdr-btn py-2.5 rounded-xl text-xs font-bold text-[#D9D2C5] hover:text-[#F4EFE6]', text: I18n.t('settings'), onClick: () => this.openSettings() })
                                 ])
                             ])
                         ]),
-                        el('div', { class: 'lg:col-span-7 horror-panel rounded-3xl p-5 sm:p-6 space-y-3.5' }, [
-                            el('div', { class: 'flex items-center justify-between' }, [
-                                el('label', { class: 'text-xs sm:text-sm font-black text-[#C48B28]', text: I18n.t('chooseAvatar') }),
-                                el('span', { class: 'text-[11px] text-[#786E70] font-bold', text: `${HORROR_AVATARS.length} ${I18n.lang === 'ar' ? 'شخصية' : 'Souls'}` })
+                        el('div', { class: 'lg:col-span-7 horror-panel rounded-3xl p-5 sm:p-6 flex flex-col gap-4' }, [
+                            el('div', { class: 'flex items-center justify-between gap-2 pb-2.5 border-b border-white/10' }, [
+                                el('div', {}, [
+                                    el('h2', { class: 'text-sm sm:text-base font-black text-[#F4EFE6]', text: I18n.t('chooseAvatar') }),
+                                    el('p', { class: 'text-[11px] text-[#94898C] mt-0.5', text: I18n.lang === 'ar' ? 'انقر على أي صورة لاختيار هيئتك داخل القرية' : 'Tap any portrait to claim your vessel' })
+                                ]),
+                                el('span', { class: 'px-2.5 py-1 rounded-full bg-[#1C0B10] border border-[#C48B28]/35 text-[11px] text-[#E5B354] font-bold shrink-0', text: `${HORROR_AVATARS.length} ${I18n.lang === 'ar' ? 'شخصية' : 'Souls'}` })
                             ]),
                             avatarPicker
                         ])
@@ -4112,29 +4298,30 @@
                         const pMs = pres[p.uid]?.toMillis ? pres[p.uid].toMillis() : null;
                         const isOnline = p.isBot || (myMs !== null && pMs !== null ? (myMs - pMs) < 35000 : true);
                         return el('div', {
-                            class: `char-alive relative p-3.5 rounded-2xl border flex flex-col items-center text-center gap-2 transition ${isHostP ? 'gothic-frame border-[#C48B28]/55' : 'bg-[#090507]/90 border-[#B80F1E]/30'}`
+                            class: `char-alive relative p-3.5 rounded-2xl border flex flex-col items-center text-center gap-2 transition ${isHostP ? 'gothic-frame border-[#C48B28]/55' : 'bg-[#090507]/88 border-[#B80F1E]/25 hover:border-[#E0162B]/45'}`
                         }, [
                             el('span', { class: `absolute top-2.5 right-2.5 w-2 h-2 rounded-full ${isOnline ? 'bg-[#3A8F5C] shadow-[0_0_8px_#3A8F5C]' : 'bg-[#C48B28]'}` }),
-                            el('div', { class: `p-1 rounded-2xl border ${isHostP ? 'border-[#C48B28]/60 bg-[#1A0D08]' : 'border-white/10 bg-[#060305]'}` }, [
-                                svgNode(HorrorArt.avatar(p.avatarId, true, 'w-14 h-14'))
+                            el('div', { class: `w-16 h-16 rounded-2xl overflow-hidden border ${isHostP ? 'border-[#C48B28]/70 shadow-[0_0_16px_rgba(196,139,40,0.3)]' : 'border-white/12 bg-[#060305]'}` }, [
+                                svgNode(HorrorArt.avatar(p.avatarId, true, 'w-full h-full rounded-none border-0'))
                             ]),
                             el('div', { class: 'text-xs sm:text-sm font-black text-[#F4EFE6] truncate w-full', text: p.name }),
-                            el('div', { class: 'flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/5 text-[#C48B28]' }, [
+                            el('div', { class: 'flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/5 border border-white/8 text-[#E5B354]' }, [
                                 isHostP ? svgNode(UIIcons.crown) : null,
                                 el('span', { text: isHostP ? I18n.t('host') : (p.isBot ? I18n.t('bot') : `#${p.seat}`) })
                             ]),
                             host && p.uid !== myUid ? el('div', { class: 'flex gap-1.5 mt-0.5' }, [
-                                !p.isBot ? el('button', { class: 'px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[10px] font-bold text-[#C48B28] transition', text: I18n.t('makeHost'), onClick: () => AppState.transferHost(p.uid) }) : null,
-                                el('button', { class: 'px-2 py-1 rounded-lg bg-[#B80F1E]/25 hover:bg-[#B80F1E]/55 text-[10px] font-bold text-[#F4EFE6] transition', text: I18n.t('kick'), onClick: () => AppState.removePlayer(p.uid) })
+                                !p.isBot ? el('button', { type: 'button', class: 'hdr-btn px-2 py-1 rounded-lg text-[10px] font-bold text-[#E5B354]', text: I18n.t('makeHost'), onClick: () => AppState.transferHost(p.uid) }) : null,
+                                el('button', { type: 'button', class: 'px-2 py-1 rounded-lg bg-[#B80F1E]/25 hover:bg-[#B80F1E]/55 border border-[#E0162B]/35 text-[10px] font-bold text-[#F4EFE6] transition', text: I18n.t('kick'), onClick: () => AppState.removePlayer(p.uid) })
                             ]) : null
                         ]);
                     })
                 );
 
-                const presetsBar = el('div', { class: 'grid grid-cols-3 gap-1.5 bg-[#050406] p-1 rounded-xl border border-white/10' },
+                const presetsBar = el('div', { class: 'grid grid-cols-3 gap-1.5 bg-[#060305] p-1.5 rounded-xl border border-white/10' },
                     ['classic', 'quick', 'massacre'].map(k => el('button', {
+                        type: 'button',
                         disabled: !host,
-                        class: `py-2 rounded-lg text-xs font-bold transition ${room.preset === k ? 'bg-[#B80F1E] text-white' : 'text-[#786E70] hover:text-[#D9D2C5]'}`,
+                        class: `py-2 rounded-lg text-xs font-extrabold transition ${room.preset === k ? 'bg-gradient-to-b from-[#D41427] to-[#8C0A16] text-white shadow-[0_2px_10px_rgba(224,22,43,0.45)]' : 'text-[#94898C] hover:text-[#F4EFE6]'}`,
                         text: I18n.t('preset' + k[0].toUpperCase() + k.slice(1)),
                         onClick: () => { HorrorAudio.click(); AppState.updateSettings(PRESETS[k], k); }
                     }))
@@ -4174,16 +4361,22 @@
                 };
 
                 const wrap = el('div', { class: 'grid grid-cols-1 lg:grid-cols-12 gap-5 fade-up' }, [
-                    el('div', { class: 'lg:col-span-7 horror-panel rounded-3xl p-5 space-y-4' }, [
-                        el('div', { class: 'flex flex-wrap items-center justify-between gap-2' }, [
-                            el('h2', { class: 'text-lg font-black text-[#D9D2C5]', text: `${I18n.t('players')} (${room.publicPlayers.length}/12)` }),
-                            el('button', { class: 'btn-crypt px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5', onClick: () => this.copyText(inviteUrl, I18n.t('inviteCopied')) }, [svgNode(UIIcons.copy), el('span', { text: I18n.t('copyInvite') })])
+                    el('div', { class: 'lg:col-span-7 horror-panel rounded-3xl p-5 sm:p-6 space-y-4' }, [
+                        el('div', { class: 'flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10' }, [
+                            el('div', { class: 'flex items-center gap-2.5' }, [
+                                el('h2', { class: 'text-base sm:text-lg font-black text-[#F4EFE6]', text: I18n.t('players') }),
+                                el('span', { class: 'px-2.5 py-0.5 rounded-full bg-[#1C0B10] border border-[#C48B28]/35 font-mono text-xs font-bold text-[#E5B354]', text: `${room.publicPlayers.length}/12` })
+                            ]),
+                            el('button', { type: 'button', class: 'btn-crypt px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5', onClick: () => this.copyText(inviteUrl, I18n.t('inviteCopied')) }, [svgNode(UIIcons.copy), el('span', { text: I18n.t('copyInvite') })])
                         ]),
                         playersGrid,
-                        host ? el('button', { class: 'btn-crypt w-full py-2.5 rounded-xl text-xs font-bold text-[#E0162B]', text: `+ ${I18n.t('addBot')}`, onClick: () => { HorrorAudio.click(); AppState.addBot(); } }) : null
+                        host ? el('button', { type: 'button', class: 'btn-crypt w-full py-2.5 rounded-xl text-xs font-extrabold text-[#F26674] border-[#B80F1E]/35', text: `+ ${I18n.t('addBot')}`, onClick: () => { HorrorAudio.click(); AppState.addBot(); } }) : null
                     ]),
-                    el('div', { class: 'lg:col-span-5 horror-panel rounded-3xl p-5 space-y-4 h-fit' }, [
-                        el('h3', { class: 'text-base font-black text-[#E0162B]', text: I18n.t('roomRules') }),
+                    el('div', { class: 'lg:col-span-5 horror-panel rounded-3xl p-5 sm:p-6 space-y-4 h-fit' }, [
+                        el('h3', { class: 'text-base font-black text-[#F4EFE6] flex items-center gap-2 pb-2.5 border-b border-white/10' }, [
+                            el('span', { class: 'w-2 h-2 rounded-full bg-[#E0162B]' }),
+                            el('span', { text: I18n.t('roomRules') })
+                        ]),
                         presetsBar,
                         el('div', { class: 'space-y-2.5 text-xs' }, [
                             el('div', { class: 'flex items-center justify-between' }, [
@@ -4537,9 +4730,11 @@
                     el('div', { class: 'horror-panel rounded-3xl p-5 grid grid-cols-1 sm:grid-cols-2 gap-3' },
                         room.publicPlayers.map(p => el('div', { class: 'p-3.5 rounded-2xl bg-[#080406]/90 border border-white/10 flex items-center justify-between gap-2' }, [
                             el('div', { class: 'flex items-center gap-3' }, [
-                                svgNode(HorrorArt.avatar(p.avatarId, p.alive, 'w-11 h-11')),
+                                el('div', { class: 'w-12 h-12 rounded-xl overflow-hidden border border-white/12 shrink-0' }, [
+                                    svgNode(HorrorArt.avatar(p.avatarId, p.alive, 'w-full h-full rounded-none border-0'))
+                                ]),
                                 el('div', {}, [
-                                    el('div', { class: `text-sm font-black ${p.alive ? 'text-[#F4EFE6]' : 'text-[#786E70] line-through'}`, text: p.name }),
+                                    el('div', { class: `text-sm font-black ${p.alive ? 'text-[#F4EFE6]' : 'text-[#94898C] line-through'}`, text: p.name }),
                                     el('div', { class: `text-xs font-bold ${roleColors[p.revealedRole] || 'text-[#E0162B]'}`, text: p.revealedRole ? I18n.role(p.revealedRole).name : '' }),
                                     p.killedByName ? el('div', { class: 'text-[11px] font-bold text-[#E0162B]/90 mt-0.5', text: `${I18n.t('slainBy')}: ${p.killedByName}` }) : null
                                 ])
@@ -4563,10 +4758,10 @@
             /* --- MODALS --- */
             openModal(title, bodyNodes) {
                 const root = document.getElementById('modal-root');
-                const box = el('div', { class: 'horror-panel-solid rounded-3xl max-w-md w-full max-h-[85dvh] overflow-y-auto p-6 space-y-4 border border-[#B80F1E]/55' }, [
+                const box = el('div', { class: 'modal-card-in horror-panel-solid rounded-3xl max-w-md w-full max-h-[85dvh] overflow-y-auto p-6 space-y-4 border border-[#B80F1E]/55' }, [
                     el('div', { class: 'flex items-center justify-between border-b border-white/10 pb-3' }, [
                         el('h3', { class: 'text-base font-black text-[#E0162B]', text: title }),
-                        el('button', { class: 'text-xs text-[#786E70] hover:text-white px-2 py-1 font-bold', text: I18n.t('close'), onClick: () => this.closeModal() })
+                        el('button', { type: 'button', class: 'hdr-btn text-xs px-3 py-1.5 rounded-lg font-bold', text: I18n.t('close'), onClick: () => this.closeModal() })
                     ]),
                     ...bodyNodes
                 ]);
@@ -4668,20 +4863,20 @@
             window.updateSoundButtonUI = () => {
                 if (Prefs.muted || !AudioEngine.unlocked) {
                     soundBtn.classList.add('btn-horror-audio-pulse');
-                    soundBtn.classList.remove('bg-[#181B22]', 'border-white/10');
+                    soundBtn.classList.remove('hdr-btn');
                     soundBtn.replaceChildren(
                         svgNode(Prefs.muted ? UIIcons.soundOff : UIIcons.soundOn),
                         el('span', { class: 'hidden sm:inline', text: I18n.t('enableAudioCta') })
                     );
                 } else {
                     soundBtn.classList.remove('btn-horror-audio-pulse');
-                    soundBtn.classList.add('bg-[#181B22]', 'border-white/10');
+                    soundBtn.classList.add('hdr-btn');
                     const eq = el('span', { class: 'inline-flex items-end gap-0.5 h-3.5' }, [
                         el('span', { class: 'eq-bar' }),
                         el('span', { class: 'eq-bar' }),
                         el('span', { class: 'eq-bar' })
                     ]);
-                    soundBtn.replaceChildren(eq, el('span', { class: 'hidden sm:inline text-[#C5A46D]', text: I18n.t('audioActiveLabel') }));
+                    soundBtn.replaceChildren(eq, el('span', { class: 'hidden sm:inline text-[#E5B354]', text: I18n.t('audioActiveLabel') }));
                 }
             };
             window.updateSoundButtonUI();
