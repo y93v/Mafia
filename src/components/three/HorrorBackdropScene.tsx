@@ -266,42 +266,71 @@ function createDeadTree(scale: number): THREE.Group {
 
 function buildForkedBolt(originX: number): BoltInstance {
   const group = new THREE.Group();
-  const coreMat = new THREE.LineBasicMaterial({
-    color: 0xfff3f6,
+  const coreMat = new THREE.MeshBasicMaterial({
+    color: 0xfff5f7,
     transparent: true,
     opacity: 1,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
   });
-  const glowMat = new THREE.LineBasicMaterial({
-    color: 0xff2842,
+  const glowMat = new THREE.MeshBasicMaterial({
+    color: 0xe0162b,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.65,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
   });
 
-  const makeBranch = (start: THREE.Vector3, endY: number, spread: number, steps: number, depth: number) => {
-    const pts: THREE.Vector3[] = [start.clone()];
-    const cur = start.clone();
-    const dy = (endY - start.y) / steps;
-    for (let i = 0; i < steps; i++) {
-      cur.x += (Math.random() - 0.5) * spread;
-      cur.y += dy * (0.78 + Math.random() * 0.44);
-      pts.push(cur.clone());
-      if (depth === 0 && i > 1 && i < steps - 2 && Math.random() < 0.52) {
-        const side = (Math.random() < 0.5 ? -1 : 1) * (1.2 + Math.random() * 1.4);
-        const branchTarget = cur.y - 2.2 - Math.random() * 2.0;
-        const nextPt = new THREE.Vector3(cur.x + side * 0.35, cur.y - 0.3, cur.z);
-        makeBranch(nextPt, branchTarget, Math.abs(side), 5, 1);
-      }
-    }
-    const geo = new THREE.BufferGeometry().setFromPoints(pts);
-    group.add(new THREE.Line(geo, coreMat));
-    const offsetGeo = new THREE.BufferGeometry().setFromPoints(
-      pts.map((p) => new THREE.Vector3(p.x + 0.08, p.y, p.z - 0.05))
+  const up = new THREE.Vector3(0, 1, 0);
+  const addSegment = (a: THREE.Vector3, b: THREE.Vector3, radius: number) => {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const len = dir.length();
+    if (len < 0.01) return;
+    const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+    const quat = new THREE.Quaternion().setFromUnitVectors(up, dir.clone().normalize());
+
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.85, radius, len, 5), coreMat);
+    core.position.copy(mid);
+    core.quaternion.copy(quat);
+    group.add(core);
+
+    const glow = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius * 3.1, radius * 3.4, len, 5),
+      glowMat
     );
-    group.add(new THREE.Line(offsetGeo, glowMat));
+    glow.position.copy(mid);
+    glow.quaternion.copy(quat);
+    group.add(glow);
   };
 
-  makeBranch(new THREE.Vector3(originX, 8.2, -3.5), -3.2, 1.85, 11, 0);
-  return { group, life: 1, decay: 2.3 + Math.random() * 0.8, originX };
+  const makeBranch = (
+    start: THREE.Vector3,
+    endY: number,
+    spread: number,
+    steps: number,
+    depth: number
+  ) => {
+    let prev = start.clone();
+    const dy = (endY - start.y) / steps;
+    for (let i = 0; i < steps; i++) {
+      const next = new THREE.Vector3(
+        prev.x + (Math.random() - 0.5) * spread,
+        prev.y + dy * (0.78 + Math.random() * 0.44),
+        prev.z
+      );
+      const radius = depth === 0 ? Math.max(0.022, 0.07 - i * 0.004) : Math.max(0.012, 0.032 - i * 0.004);
+      addSegment(prev, next, radius);
+      if (depth === 0 && i > 1 && i < steps - 2 && Math.random() < 0.55) {
+        const side = (Math.random() < 0.5 ? -1 : 1) * (1.2 + Math.random() * 1.4);
+        const branchTarget = next.y - 2.3 - Math.random() * 2.1;
+        makeBranch(next.clone(), branchTarget, Math.abs(side), 5, 1);
+      }
+      prev = next;
+    }
+  };
+
+  makeBranch(new THREE.Vector3(originX, 8.2, -3.5), -3.2, 1.9, 11, 0);
+  return { group, life: 1, decay: 2.2 + Math.random() * 0.7, originX };
 }
 
 export function HorrorBackdropScene({
@@ -585,21 +614,26 @@ export function HorrorBackdropScene({
 
       // Decay lightning
       flashPower = Math.max(0, flashPower - dt * 2.7);
-      lightningLight.intensity = flashPower * 22;
+      lightningLight.intensity = flashPower * 26;
       for (let i = activeBolts.length - 1; i >= 0; i--) {
         const b = activeBolts[i];
         b.life -= dt * b.decay;
         b.group.children.forEach((child) => {
-          const line = child as THREE.Line;
-          const m = line.material as THREE.LineBasicMaterial;
+          const mesh = child as THREE.Mesh;
+          const m = mesh.material as THREE.MeshBasicMaterial;
           m.opacity = Math.max(0, b.life * (0.65 + 0.35 * Math.sin(elapsed * 75)));
         });
         if (b.life <= 0) {
           scene.remove(b.group);
+          const disposedMats = new Set<THREE.Material>();
           b.group.children.forEach((child) => {
-            const line = child as THREE.Line;
-            line.geometry.dispose();
-            (line.material as THREE.Material).dispose();
+            const mesh = child as THREE.Mesh;
+            mesh.geometry.dispose();
+            const mat = mesh.material as THREE.Material;
+            if (!disposedMats.has(mat)) {
+              disposedMats.add(mat);
+              mat.dispose();
+            }
           });
           activeBolts.splice(i, 1);
         }
