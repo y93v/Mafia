@@ -91,7 +91,7 @@
         .font-creep { font-family: var(--font-horror-en); letter-spacing: 0.08em; }
         .font-drip { font-family: var(--font-drip-en); }
 
-        /* Haunted Village Backdrop & Canvas */
+        /* Haunted Village Backdrop & Animated Horror Scene */
         #village-backdrop {
             position: fixed;
             inset: 0;
@@ -104,13 +104,39 @@
         body.mode-day #village-backdrop {
             filter: hue-rotate(-10deg) brightness(1.18) saturate(0.75);
         }
+        #village-backdrop img {
+            transform-origin: center center;
+            animation: backdropBreath 28s ease-in-out infinite alternate;
+            transition: opacity 1.1s var(--ease-horror), filter 1.1s var(--ease-horror);
+        }
+        @keyframes backdropBreath {
+            0% { transform: scale(1.03) translate3d(-0.6%, 0, 0); }
+            100% { transform: scale(1.08) translate3d(0.6%, -0.8%, 0); }
+        }
+        body.mode-day #village-backdrop img {
+            opacity: 0.34;
+            filter: sepia(0.28) brightness(1.08);
+        }
+
+        #horror-scene-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+            transition: opacity 1.2s ease;
+        }
+        body.mode-day #horror-scene-canvas {
+            opacity: 0.48;
+        }
 
         #spores-canvas {
             position: fixed;
             inset: 0;
             width: 100%;
             height: 100%;
-            z-index: 1;
+            z-index: 2;
             pointer-events: none;
         }
 
@@ -120,15 +146,15 @@
             inset: 0;
             z-index: 2;
             pointer-events: none;
-            opacity: 0.24;
+            opacity: 0.28;
             background:
-                radial-gradient(ellipse 65% 35% at 20% 85%, rgba(120, 110, 112, 0.32), transparent 70%),
-                radial-gradient(ellipse 75% 40% at 80% 90%, rgba(184, 15, 30, 0.16), transparent 75%);
+                radial-gradient(ellipse 65% 35% at 20% 85%, rgba(120, 110, 112, 0.34), transparent 70%),
+                radial-gradient(ellipse 75% 40% at 80% 90%, rgba(184, 15, 30, 0.18), transparent 75%);
             animation: fogDrift 26s ease-in-out infinite alternate;
         }
         @keyframes fogDrift {
-            0% { transform: translateX(-4%) scale(1.04); opacity: 0.20; }
-            100% { transform: translateX(4%) scale(1.10); opacity: 0.34; }
+            0% { transform: translateX(-4%) scale(1.04); opacity: 0.22; }
+            100% { transform: translateX(4%) scale(1.10); opacity: 0.36; }
         }
 
         /* Lightning Flash Overlay */
@@ -136,19 +162,42 @@
             position: fixed;
             inset: 0;
             z-index: 55;
-            background: rgba(235, 225, 225, 0.85);
+            background: radial-gradient(ellipse 90% 65% at 50% 18%, rgba(255, 240, 242, 0.88) 0%, rgba(224, 22, 43, 0.24) 55%, rgba(16, 4, 8, 0.12) 100%);
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.12s ease;
+            mix-blend-mode: screen;
         }
         #lightning-flash.flash {
-            animation: lightningStrike 0.55s ease-out forwards;
+            animation: lightningStrike 0.62s ease-out forwards;
         }
         @keyframes lightningStrike {
-            0% { opacity: 0.85; }
-            18% { opacity: 0.1; }
-            34% { opacity: 0.65; }
+            0% { opacity: 0.88; }
+            14% { opacity: 0.08; }
+            28% { opacity: 0.72; }
+            46% { opacity: 0.16; }
             100% { opacity: 0; }
+        }
+        @keyframes thunderShake {
+            0%, 100% { transform: translate3d(0, 0, 0); }
+            20% { transform: translate3d(-2px, 1px, 0); }
+            45% { transform: translate3d(2px, -1.5px, 0); }
+            70% { transform: translate3d(-1px, 1px, 0); }
+        }
+        body.thunder-shake #village-backdrop,
+        body.thunder-shake #horror-scene-canvas {
+            animation: thunderShake 0.34s linear;
+        }
+        body.reduced-motion #village-backdrop img,
+        body.reduced-motion .fog-layer,
+        body.reduced-motion .horror-flicker,
+        body.reduced-motion .watching-eyes {
+            animation: none !important;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #village-backdrop img,
+            .fog-layer {
+                animation: none !important;
+            }
         }
 
         /* Film Grain + Suffocating Vignette */
@@ -664,25 +713,21 @@
             cursor: pointer;
             box-shadow: 0 0 10px rgba(224, 22, 43, 0.7);
         }
-        #village-backdrop img {
-            transition: opacity 1.1s var(--ease-horror), filter 1.1s var(--ease-horror);
-        }
-        body.mode-day #village-backdrop img {
-            opacity: 0.34;
-            filter: sepia(0.28) brightness(1.08);
-        }
     </style>
 </head>
 <body>
     <!-- Haunted Village Painted Backdrop + Atmospheric Scrim -->
     <div id="village-backdrop" aria-hidden="true">
-        <img src="assets/village-backdrop.jpg" alt="" class="w-full h-full object-cover object-center opacity-55" />
-        <div class="absolute inset-0 bg-gradient-to-b from-[#050406]/75 via-[#050406]/45 to-[#050406]/95"></div>
-        <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_25%,rgba(5,4,6,0.82)_100%)]"></div>
+        <img src="assets/village-backdrop.jpg" alt="" class="w-full h-full object-cover object-center opacity-50" />
+        <div class="absolute inset-0 bg-gradient-to-b from-[#050406]/72 via-[#050406]/38 to-[#050406]/92"></div>
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_22%,rgba(5,4,6,0.82)_100%)]"></div>
     </div>
 
+    <!-- Animated Haunted Manor, Running Zombies, Storm Rain & Forked Lightning Canvas -->
+    <canvas id="horror-scene-canvas" aria-hidden="true"></canvas>
+
     <!-- Floating Embers / Spores Canvas -->
-    <canvas id="spores-canvas"></canvas>
+    <canvas id="spores-canvas" aria-hidden="true"></canvas>
     <div class="fog-layer" aria-hidden="true"></div>
     <div class="film-grain" aria-hidden="true"></div>
     <div id="vignette-layer" aria-hidden="true"></div>
@@ -1749,16 +1794,908 @@
         };
 
         /* =========================================================
-           MODULE 5: SPORES / EMBERS & LIGHTNING CANVAS
+           MODULE 5: ANIMATED HAUNTED HORROR BACKDROP + SPORES + LIGHTNING
         ========================================================= */
+        const HorrorBackdrop = {
+            canvas: document.getElementById('horror-scene-canvas'),
+            ctx: null,
+            w: 0,
+            h: 0,
+            dpr: 1,
+            raf: null,
+            lastTime: 0,
+            elapsed: 0,
+            mode: 'night',
+            flashStrength: 0,
+            bolts: [],
+            clouds: [],
+            zombies: [],
+            ravens: [],
+            rain: [],
+            windows: [],
+            trees: [],
+            nextLightningAt: Date.now() + 3600,
+            nextZombieBurstAt: Date.now() + 1800,
+            nextRavenAt: Date.now() + 4500,
+
+            init() {
+                if (!this.canvas) return;
+                this.ctx = this.canvas.getContext('2d');
+                if (!this.ctx) return;
+                this.resize();
+                let resizeT = null;
+                window.addEventListener('resize', () => {
+                    if (resizeT) clearTimeout(resizeT);
+                    resizeT = setTimeout(() => this.resize(), 160);
+                });
+                this.start();
+            },
+
+            resize() {
+                if (!this.canvas || !this.ctx) return;
+                this.dpr = Math.min(window.devicePixelRatio || 1, Prefs.lowPerf ? 1 : 1.5);
+                this.w = window.innerWidth;
+                this.h = window.innerHeight;
+                this.canvas.width = Math.max(1, Math.floor(this.w * this.dpr));
+                this.canvas.height = Math.max(1, Math.floor(this.h * this.dpr));
+                this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+                this.seedEntities();
+                if (Prefs.reducedMotion) this.render(0);
+            },
+
+            seedEntities() {
+                const w = this.w;
+                const h = this.h;
+                const low = Prefs.lowPerf;
+
+                // Storm clouds drifting across blood moon
+                this.clouds = Array.from({ length: low ? 4 : 8 }, (_, i) => ({
+                    x: (w / (low ? 4 : 8)) * i + Math.random() * 140,
+                    y: h * (0.06 + Math.random() * 0.24),
+                    rx: Math.max(140, w * (0.14 + Math.random() * 0.14)),
+                    ry: Math.max(36, h * (0.05 + Math.random() * 0.055)),
+                    speed: (10 + Math.random() * 16) * (i % 2 === 0 ? 1 : 0.72),
+                    alpha: 0.28 + Math.random() * 0.24
+                }));
+
+                // Haunted manor windows (flickering candle + occasional shadowed figure)
+                this.windows = [
+                    { rx: -0.34, ry: -0.34, rw: 0.10, rh: 0.16, phase: 0.4, speed: 5.5, bloody: false, shadow: true },
+                    { rx: -0.18, ry: -0.34, rw: 0.10, rh: 0.16, phase: 2.1, speed: 7.2, bloody: true, shadow: false },
+                    { rx: 0.08,  ry: -0.34, rw: 0.10, rh: 0.16, phase: 4.3, speed: 6.1, bloody: false, shadow: false },
+                    { rx: 0.24,  ry: -0.34, rw: 0.10, rh: 0.16, phase: 1.2, speed: 8.4, bloody: true, shadow: true },
+                    { rx: -0.22, ry: -0.62, rw: 0.09, rh: 0.14, phase: 3.0, speed: 9.0, bloody: true, shadow: false },
+                    { rx: 0.13,  ry: -0.62, rw: 0.09, rh: 0.14, phase: 5.1, speed: 4.8, bloody: false, shadow: false },
+                    { rx: -0.04, ry: -0.88, rw: 0.08, rh: 0.13, phase: 1.7, speed: 11.0, bloody: true, shadow: true }
+                ];
+
+                // Gnarled dead trees swaying in the wind
+                this.trees = [
+                    { xRatio: 0.05, scale: 1.05, phase: 0.2, lean: 1 },
+                    { xRatio: 0.19, scale: 0.72, phase: 1.9, lean: 0.6 },
+                    { xRatio: 0.85, scale: 0.78, phase: 3.4, lean: -0.7 },
+                    { xRatio: 0.96, scale: 1.12, phase: 4.7, lean: -1 }
+                ];
+
+                // Slanted storm rain streaks
+                const rainCount = low ? 26 : Math.min(95, Math.floor(w / 14));
+                this.rain = Array.from({ length: rainCount }, () => ({
+                    x: Math.random() * (w + 180) - 90,
+                    y: Math.random() * h,
+                    len: 12 + Math.random() * 18,
+                    speed: 520 + Math.random() * 340,
+                    alpha: 0.08 + Math.random() * 0.14
+                }));
+
+                // Running zombies across two depth lanes (midground + terrifying close foreground)
+                const zCount = low ? 4 : Math.max(5, Math.min(9, Math.floor(w / 195) + 3));
+                this.zombies = Array.from({ length: zCount }, (_, i) => this.makeZombie(true, i % 3 === 0 ? 1 : 0));
+
+                // Ravens circling/gliding across the sky
+                this.ravens = Array.from({ length: low ? 2 : 4 }, () => this.makeRaven(true));
+            },
+
+            makeZombie(randomX = false, forceLayer = null) {
+                const layer = forceLayer !== null ? forceLayer : (Math.random() < 0.38 ? 1 : 0);
+                const dir = Math.random() < 0.52 ? 1 : -1;
+                const scale = layer === 1
+                    ? (0.95 + Math.random() * 0.42) * Math.min(1.15, Math.max(0.75, this.h / 760))
+                    : (0.50 + Math.random() * 0.28) * Math.min(1.1, Math.max(0.72, this.h / 780));
+                const speedBase = layer === 1 ? (92 + Math.random() * 68) : (56 + Math.random() * 48);
+                const margin = 120 * scale;
+                const x = randomX
+                    ? Math.random() * (this.w + margin * 2) - margin
+                    : (dir === 1 ? -margin - Math.random() * 240 : this.w + margin + Math.random() * 240);
+                const groundY = layer === 1
+                    ? this.h * (0.915 + Math.random() * 0.055)
+                    : this.h * (0.79 + Math.random() * 0.045);
+
+                return {
+                    x,
+                    y: groundY,
+                    dir,
+                    layer,
+                    scale,
+                    speed: speedBase * scale,
+                    stride: Math.random() * Math.PI * 2,
+                    strideRate: 8.2 + Math.random() * 4.2,
+                    hunch: 0.24 + Math.random() * 0.22,
+                    twitchSeed: Math.random() * 100,
+                    armReach: 0.75 + Math.random() * 0.45,
+                    glowEye: Math.random() < 0.85,
+                    crawler: Math.random() < 0.14 && layer === 1
+                };
+            },
+
+            makeRaven(randomX = false) {
+                const dir = Math.random() < 0.5 ? 1 : -1;
+                return {
+                    x: randomX ? Math.random() * this.w : (dir === 1 ? -60 : this.w + 60),
+                    y: this.h * (0.10 + Math.random() * 0.28),
+                    dir,
+                    speed: 55 + Math.random() * 65,
+                    wing: Math.random() * Math.PI * 2,
+                    wingRate: 7 + Math.random() * 4,
+                    size: 7 + Math.random() * 6
+                };
+            },
+
+            spawnBolt(originX = null) {
+                if (Prefs.reducedMotion || !this.w || !this.h) return;
+                const startX = originX !== null
+                    ? originX
+                    : this.w * (0.16 + Math.random() * 0.68);
+                const endY = this.h * (0.64 + Math.random() * 0.22);
+
+                const buildSegments = (x0, y0, targetY, spread, depth) => {
+                    const segs = [];
+                    let cx = x0;
+                    let cy = y0;
+                    const steps = depth === 0 ? 11 : 5;
+                    const dy = (targetY - y0) / steps;
+                    for (let i = 0; i < steps; i++) {
+                        const nx = cx + (Math.random() - 0.5) * spread;
+                        const ny = cy + dy * (0.75 + Math.random() * 0.45);
+                        segs.push({ x1: cx, y1: cy, x2: nx, y2: ny, width: depth === 0 ? Math.max(1.2, 3.6 - i * 0.22) : Math.max(0.6, 1.5 - i * 0.2) });
+                        if (depth === 0 && i > 1 && i < steps - 2 && Math.random() < 0.48) {
+                            const branchLen = (targetY - ny) * (0.35 + Math.random() * 0.35);
+                            const side = (Math.random() < 0.5 ? -1 : 1) * (35 + Math.random() * 55);
+                            segs.push(...buildSegments(nx, ny, ny + branchLen, Math.abs(side), 1));
+                        }
+                        cx = nx;
+                        cy = ny;
+                    }
+                    return segs;
+                };
+
+                this.bolts.push({
+                    x: startX,
+                    segments: buildSegments(startX, -10, endY, 68, 0),
+                    life: 1.0,
+                    decay: 2.1 + Math.random() * 0.7,
+                    flickerOffset: Math.random() * 10
+                });
+                this.flashStrength = 1.0;
+
+                // Startle nearby zombies to sprint briefly on strike
+                for (const z of this.zombies) {
+                    z.strideRate = Math.min(14.5, z.strideRate + 1.4);
+                }
+
+                // Subtle screen thunder shudder
+                document.body.classList.remove('thunder-shake');
+                void document.body.offsetWidth;
+                document.body.classList.add('thunder-shake');
+                setTimeout(() => document.body.classList.remove('thunder-shake'), 380);
+            },
+
+            start() {
+                if (this.raf) return;
+                if (Prefs.reducedMotion) {
+                    this.render(0);
+                    return;
+                }
+                this.lastTime = performance.now();
+                const loop = (now) => {
+                    if (Prefs.reducedMotion) {
+                        this.raf = null;
+                        this.render(0);
+                        return;
+                    }
+                    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
+                    this.lastTime = now;
+                    this.update(dt, now);
+                    this.render(dt);
+                    this.raf = requestAnimationFrame(loop);
+                };
+                this.raf = requestAnimationFrame(loop);
+            },
+
+            stop() {
+                if (this.raf) {
+                    cancelAnimationFrame(this.raf);
+                    this.raf = null;
+                }
+            },
+
+            update(dt, now) {
+                this.elapsed += dt;
+                const w = this.w;
+                const h = this.h;
+                const isNight = this.mode === 'night';
+
+                // Random sudden lightning strikes (more intense & sudden at night)
+                if (Date.now() > this.nextLightningAt) {
+                    const minDelay = isNight ? 5500 : 16000;
+                    const maxExtra = isNight ? 8500 : 18000;
+                    this.nextLightningAt = Date.now() + minDelay + Math.random() * maxExtra;
+                    triggerLightning(true);
+                    AudioEngine.thunder();
+                    // Occasional terrifying double-strike
+                    if (isNight && Math.random() < 0.38) {
+                        setTimeout(() => {
+                            if (!Prefs.reducedMotion && !document.hidden) {
+                                this.spawnBolt(w * (0.2 + Math.random() * 0.6));
+                            }
+                        }, 210);
+                    }
+                }
+
+                // Decay lightning bolts & sky flash
+                this.flashStrength = Math.max(0, this.flashStrength - dt * 2.6);
+                for (let i = this.bolts.length - 1; i >= 0; i--) {
+                    this.bolts[i].life -= dt * this.bolts[i].decay;
+                    if (this.bolts[i].life <= 0) this.bolts.splice(i, 1);
+                }
+
+                // Move clouds
+                for (const c of this.clouds) {
+                    c.x += c.speed * dt;
+                    if (c.x - c.rx > w + 60) c.x = -c.rx - 40;
+                }
+
+                // Move slanted storm rain
+                const windX = -150;
+                for (const r of this.rain) {
+                    r.x += windX * dt;
+                    r.y += r.speed * dt;
+                    if (r.y > h + 25) {
+                        r.y = -25;
+                        r.x = Math.random() * (w + 220);
+                    }
+                }
+
+                // Move running zombies
+                for (let i = 0; i < this.zombies.length; i++) {
+                    const z = this.zombies[i];
+                    // Ease sprint back to normal menacing chase speed
+                    if (z.strideRate > 12.2) z.strideRate = Math.max(10.5, z.strideRate - dt * 0.6);
+                    const surge = 1 + Math.sin(this.elapsed * 2.4 + z.twitchSeed) * 0.16;
+                    z.x += z.dir * z.speed * surge * dt;
+                    z.stride += z.strideRate * dt;
+                    const limit = 150 * z.scale;
+                    if ((z.dir === 1 && z.x > w + limit) || (z.dir === -1 && z.x < -limit)) {
+                        this.zombies[i] = this.makeZombie(false, z.layer);
+                    }
+                }
+
+                // Occasional horde burst running past the haunted house
+                if (isNight && !Prefs.lowPerf && Date.now() > this.nextZombieBurstAt) {
+                    this.nextZombieBurstAt = Date.now() + 9000 + Math.random() * 11000;
+                    const dir = Math.random() < 0.5 ? 1 : -1;
+                    for (const z of this.zombies) {
+                        if (z.layer === 0 && (z.x < -40 || z.x > w + 40)) {
+                            z.dir = dir;
+                            z.x = dir === 1 ? -60 - Math.random() * 110 : w + 60 + Math.random() * 110;
+                        }
+                    }
+                }
+
+                // Move ravens
+                for (let i = 0; i < this.ravens.length; i++) {
+                    const rv = this.ravens[i];
+                    rv.x += rv.dir * rv.speed * dt;
+                    rv.y += Math.sin(this.elapsed * 2.2 + i * 2) * 14 * dt;
+                    rv.wing += rv.wingRate * dt;
+                    if ((rv.dir === 1 && rv.x > w + 80) || (rv.dir === -1 && rv.x < -80)) {
+                        this.ravens[i] = this.makeRaven(false);
+                    }
+                }
+            },
+
+            render() {
+                const ctx = this.ctx;
+                const w = this.w;
+                const h = this.h;
+                if (!ctx || !w || !h) return;
+                ctx.clearRect(0, 0, w, h);
+
+                const flash = this.flashStrength;
+                const t = this.elapsed;
+
+                // 1. Storm Sky Glow & Blood Moon behind clouds
+                const moonX = w * 0.72;
+                const moonY = h * 0.17;
+                const moonR = Math.max(24, Math.min(54, w * 0.045));
+                const moonGlow = ctx.createRadialGradient(moonX, moonY, moonR * 0.2, moonX, moonY, moonR * 4.5);
+                moonGlow.addColorStop(0, `rgba(224, 22, 43, ${0.42 + flash * 0.35})`);
+                moonGlow.addColorStop(0.45, `rgba(130, 10, 22, ${0.18 + flash * 0.22})`);
+                moonGlow.addColorStop(1, 'rgba(5, 4, 6, 0)');
+                ctx.fillStyle = moonGlow;
+                ctx.beginPath();
+                ctx.arc(moonX, moonY, moonR * 4.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.save();
+                ctx.fillStyle = flash > 0.2 ? 'rgba(255, 225, 225, 0.85)' : 'rgba(196, 30, 44, 0.62)';
+                ctx.beginPath();
+                ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Lightning sky illumination behind the house
+                if (flash > 0.03) {
+                    const boltX = this.bolts.length ? this.bolts[0].x : w * 0.5;
+                    const skyFlash = ctx.createRadialGradient(boltX, h * 0.14, 10, boltX, h * 0.28, Math.max(w, h) * 0.85);
+                    skyFlash.addColorStop(0, `rgba(255, 240, 244, ${flash * 0.52})`);
+                    skyFlash.addColorStop(0.35, `rgba(224, 42, 62, ${flash * 0.28})`);
+                    skyFlash.addColorStop(1, 'rgba(10, 4, 8, 0)');
+                    ctx.fillStyle = skyFlash;
+                    ctx.fillRect(0, 0, w, h);
+                }
+
+                // 2. Drifting Storm Clouds
+                for (const c of this.clouds) {
+                    const grad = ctx.createRadialGradient(c.x, c.y, c.ry * 0.2, c.x, c.y, c.rx);
+                    const lit = flash * 0.28;
+                    grad.addColorStop(0, `rgba(${Math.round(34 + lit * 210)}, ${Math.round(12 + lit * 185)}, ${Math.round(18 + lit * 190)}, ${c.alpha})`);
+                    grad.addColorStop(1, 'rgba(5, 4, 6, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.ellipse(c.x, c.y, c.rx, c.ry, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 3. Forked Jagged Lightning Bolts dropping from sky
+                for (const b of this.bolts) {
+                    const flick = 0.65 + 0.35 * Math.sin(t * 70 + b.flickerOffset);
+                    const alpha = Math.min(1, Math.max(0, b.life * flick));
+                    ctx.save();
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    // Outer bloody-electric aura
+                    ctx.strokeStyle = `rgba(224, 40, 68, ${alpha * 0.55})`;
+                    ctx.shadowColor = 'rgba(255, 190, 200, 0.95)';
+                    ctx.shadowBlur = 22;
+                    for (const s of b.segments) {
+                        ctx.lineWidth = s.width * 3.4;
+                        ctx.beginPath();
+                        ctx.moveTo(s.x1, s.y1);
+                        ctx.lineTo(s.x2, s.y2);
+                        ctx.stroke();
+                    }
+                    // Blinding white-hot bolt core
+                    ctx.strokeStyle = `rgba(255, 246, 248, ${alpha})`;
+                    ctx.shadowBlur = 10;
+                    for (const s of b.segments) {
+                        ctx.lineWidth = s.width;
+                        ctx.beginPath();
+                        ctx.moveTo(s.x1, s.y1);
+                        ctx.lineTo(s.x2, s.y2);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+
+                // 4. Flying Ravens in the stormy sky
+                this.drawRavens(ctx, flash);
+
+                // 5. Distant Graveyard Ridge & Swaying Dead Trees
+                this.drawHillAndGraveyard(ctx, w, h, flash);
+                this.drawDeadTrees(ctx, w, h, t, flash);
+
+                // 6. Haunted Gothic House Silhouette (Center-Left Hilltop)
+                this.drawHauntedHouse(ctx, w, h, t, flash);
+
+                // 7. Midground Running Zombies (behind low fog)
+                for (const z of this.zombies) {
+                    if (z.layer === 0) this.drawZombie(ctx, z, t, flash);
+                }
+
+                // 8. Low Creeping Red/Ash Ground Mist between layers
+                const mistY = h * 0.80;
+                const mistShift = Math.sin(t * 0.35) * 35;
+                const mistGrad = ctx.createLinearGradient(0, mistY - 55, 0, h);
+                mistGrad.addColorStop(0, 'rgba(18, 8, 12, 0)');
+                mistGrad.addColorStop(0.45, `rgba(${Math.round(52 + flash * 80)}, ${Math.round(14 + flash * 50)}, ${Math.round(20 + flash * 55)}, 0.36)`);
+                mistGrad.addColorStop(1, 'rgba(5, 4, 6, 0.88)');
+                ctx.fillStyle = mistGrad;
+                ctx.fillRect(0, mistY - 55, w, h - mistY + 55);
+
+                // Rolling mist puffs
+                ctx.save();
+                for (let i = 0; i < 4; i++) {
+                    const px = ((i * 0.32 * w + t * (12 + i * 3) + mistShift) % (w + 320)) - 160;
+                    const py = h * (0.83 + (i % 2) * 0.05);
+                    const mg = ctx.createRadialGradient(px, py, 10, px, py, 190);
+                    mg.addColorStop(0, `rgba(${Math.round(95 + flash * 90)}, ${Math.round(24 + flash * 65)}, ${Math.round(30 + flash * 65)}, 0.16)`);
+                    mg.addColorStop(1, 'rgba(5, 4, 6, 0)');
+                    ctx.fillStyle = mg;
+                    ctx.beginPath();
+                    ctx.ellipse(px, py, 190, 48, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // 9. Foreground Sprinting Zombies (close to camera, dramatic silhouette + glowing red eyes)
+                for (const z of this.zombies) {
+                    if (z.layer === 1) this.drawZombie(ctx, z, t, flash);
+                }
+
+                // 10. Ground Shadow Edge
+                const fgGrad = ctx.createLinearGradient(0, h * 0.90, 0, h);
+                fgGrad.addColorStop(0, 'rgba(5, 4, 6, 0)');
+                fgGrad.addColorStop(1, 'rgba(5, 4, 6, 0.95)');
+                ctx.fillStyle = fgGrad;
+                ctx.fillRect(0, h * 0.90, w, h * 0.10);
+
+                // 11. Slanted Storm Rain Streaks
+                ctx.save();
+                ctx.strokeStyle = flash > 0.25 ? 'rgba(255, 228, 232, 0.30)' : 'rgba(210, 198, 202, 0.15)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (const r of this.rain) {
+                    ctx.moveTo(r.x, r.y);
+                    ctx.lineTo(r.x - r.len * 0.28, r.y + r.len);
+                }
+                ctx.stroke();
+                ctx.restore();
+            },
+
+            drawHillAndGraveyard(ctx, w, h, flash) {
+                const baseY = h * 0.80;
+                const fillTone = flash > 0.25 ? '#15080C' : '#080406';
+                ctx.save();
+                ctx.fillStyle = fillTone;
+                ctx.beginPath();
+                ctx.moveTo(0, h);
+                ctx.lineTo(0, baseY + 14);
+                ctx.quadraticCurveTo(w * 0.22, baseY - 42, w * 0.48, baseY - 12);
+                ctx.quadraticCurveTo(w * 0.74, baseY + 20, w, baseY - 26);
+                ctx.lineTo(w, h);
+                ctx.closePath();
+                ctx.fill();
+
+                // Crooked tombstones & crosses along the ridge
+                const graves = [0.09, 0.14, 0.41, 0.56, 0.63, 0.76, 0.88];
+                ctx.fillStyle = flash > 0.25 ? '#1C0A10' : '#0A0508';
+                ctx.strokeStyle = flash > 0.25 ? 'rgba(224, 60, 75, 0.35)' : 'rgba(184, 15, 30, 0.12)';
+                ctx.lineWidth = 1;
+                for (let i = 0; i < graves.length; i++) {
+                    const gx = w * graves[i];
+                    const gy = baseY + (i % 2 === 0 ? -4 : 6);
+                    const tilt = (i % 2 === 0 ? -0.14 : 0.11);
+                    ctx.save();
+                    ctx.translate(gx, gy);
+                    ctx.rotate(tilt);
+                    if (i % 2 === 0) {
+                        // Tilted cross
+                        ctx.fillRect(-2.5, -26, 5, 28);
+                        ctx.fillRect(-10, -20, 20, 4.5);
+                    } else {
+                        // Rounded gravestone
+                        ctx.beginPath();
+                        ctx.arc(0, -16, 8, Math.PI, 0);
+                        ctx.lineTo(8, 4);
+                        ctx.lineTo(-8, 4);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+                ctx.restore();
+            },
+
+            drawDeadTrees(ctx, w, h, t, flash) {
+                const baseY = h * 0.81;
+                ctx.save();
+                ctx.strokeStyle = flash > 0.25 ? '#1B0A0F' : '#070305';
+                ctx.lineCap = 'round';
+
+                const drawBranch = (x, y, len, angle, width, depth, sway) => {
+                    if (depth <= 0 || len < 7) return;
+                    const a = angle + sway * (4 - depth) * 0.015;
+                    const x2 = x + Math.cos(a) * len;
+                    const y2 = y + Math.sin(a) * len;
+                    ctx.lineWidth = width;
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x2, y2);
+                    ctx.stroke();
+                    drawBranch(x2, y2, len * 0.72, a - 0.42, width * 0.65, depth - 1, sway);
+                    drawBranch(x2, y2, len * 0.68, a + 0.36, width * 0.65, depth - 1, sway);
+                };
+
+                for (const tr of this.trees) {
+                    const sway = Math.sin(t * 1.45 + tr.phase) + Math.sin(t * 3.1 + tr.phase) * 0.35;
+                    const trunkLen = Math.min(108, h * 0.145) * tr.scale;
+                    drawBranch(w * tr.xRatio, baseY + 18, trunkLen, -Math.PI / 2 + tr.lean * 0.08, 7.5 * tr.scale, 4, sway);
+                }
+                ctx.restore();
+            },
+
+            drawHauntedHouse(ctx, w, h, t, flash) {
+                const houseW = Math.max(175, Math.min(340, w * 0.29));
+                const houseH = houseW * 0.86;
+                const cx = w < 640 ? w * 0.50 : w * 0.24;
+                const baseY = h * 0.795;
+
+                ctx.save();
+                ctx.translate(cx, baseY);
+
+                // Eerie crimson aura behind the cursed manor (brightens during lightning)
+                const aura = ctx.createRadialGradient(0, -houseH * 0.45, houseW * 0.1, 0, -houseH * 0.45, houseW * 1.1);
+                aura.addColorStop(0, `rgba(184, 15, 30, ${0.18 + flash * 0.45})`);
+                aura.addColorStop(0.55, `rgba(60, 8, 16, ${0.12 + flash * 0.25})`);
+                aura.addColorStop(1, 'rgba(5, 4, 6, 0)');
+                ctx.fillStyle = aura;
+                ctx.beginPath();
+                ctx.arc(0, -houseH * 0.45, houseW * 1.1, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Main manor silhouette
+                const bodyColor = flash > 0.28 ? '#17080D' : '#090407';
+                const rimColor = flash > 0.22 ? `rgba(255, 195, 205, ${flash * 0.65})` : 'rgba(184, 15, 30, 0.24)';
+                ctx.fillStyle = bodyColor;
+                ctx.strokeStyle = rimColor;
+                ctx.lineWidth = flash > 0.22 ? 1.5 : 1;
+
+                // Chimneys & drifting black smoke
+                const chimX = houseW * 0.30;
+                const chimY = -houseH * 0.76;
+                for (let s = 0; s < 4; s++) {
+                    const prog = ((t * 0.22 + s * 0.25) % 1);
+                    const sx = chimX + Math.sin(t * 1.2 + s * 2) * 14 - prog * 36;
+                    const sy = chimY - 12 - prog * 75;
+                    const sr = 8 + prog * 24;
+                    ctx.fillStyle = `rgba(38, 22, 26, ${(1 - prog) * 0.26})`;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.fillStyle = bodyColor;
+                // Right chimney
+                ctx.fillRect(chimX - 7, chimY, 14, houseH * 0.32);
+
+                // Left wing & right wing + main mansion block
+                ctx.beginPath();
+                ctx.rect(-houseW * 0.46, -houseH * 0.46, houseW * 0.92, houseH * 0.48);
+                ctx.fill();
+                ctx.stroke();
+
+                // Upper second floor
+                ctx.beginPath();
+                ctx.rect(-houseW * 0.32, -houseH * 0.70, houseW * 0.64, houseH * 0.26);
+                ctx.fill();
+                ctx.stroke();
+
+                // Steep Gothic main roof + jagged eaves
+                ctx.beginPath();
+                ctx.moveTo(-houseW * 0.54, -houseH * 0.45);
+                ctx.lineTo(-houseW * 0.36, -houseH * 0.74);
+                ctx.lineTo(houseW * 0.36, -houseH * 0.74);
+                ctx.lineTo(houseW * 0.54, -houseH * 0.45);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Central haunted spire / attic tower
+                ctx.beginPath();
+                ctx.rect(-houseW * 0.14, -houseH * 0.94, houseW * 0.28, houseH * 0.26);
+                ctx.fill();
+                ctx.stroke();
+
+                // Spire roof peak + lightning rod cross
+                ctx.beginPath();
+                ctx.moveTo(-houseW * 0.19, -houseH * 0.93);
+                ctx.lineTo(0, -houseH * 1.24);
+                ctx.lineTo(houseW * 0.19, -houseH * 0.93);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(0, -houseH * 1.24);
+                ctx.lineTo(0, -houseH * 1.36);
+                ctx.moveTo(-6, -houseH * 1.31);
+                ctx.lineTo(6, -houseH * 1.31);
+                ctx.stroke();
+
+                // Left turret spire
+                ctx.beginPath();
+                ctx.moveTo(-houseW * 0.48, -houseH * 0.46);
+                ctx.lineTo(-houseW * 0.37, -houseH * 0.88);
+                ctx.lineTo(-houseW * 0.26, -houseH * 0.46);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Arched front door (ajar with blood-red crack of light)
+                const dw = houseW * 0.13;
+                const dh = houseH * 0.22;
+                ctx.fillStyle = '#040203';
+                ctx.beginPath();
+                ctx.moveTo(-dw / 2, 2);
+                ctx.lineTo(-dw / 2, -dh * 0.65);
+                ctx.arc(0, -dh * 0.65, dw / 2, Math.PI, 0);
+                ctx.lineTo(dw / 2, 2);
+                ctx.closePath();
+                ctx.fill();
+
+                const doorPulse = 0.45 + 0.35 * Math.sin(t * 3.1) + flash * 0.2;
+                ctx.fillStyle = `rgba(224, 22, 43, ${doorPulse * 0.55})`;
+                ctx.fillRect(-2, -dh * 0.9, 4, dh * 0.9);
+
+                // Flickering haunted windows
+                for (const win of this.windows) {
+                    const wx = win.rx * houseW;
+                    const wy = win.ry * houseH;
+                    const ww = win.rw * houseW;
+                    const wh = win.rh * houseH;
+                    const flicker = 0.52 + 0.34 * Math.sin(t * win.speed + win.phase) + 0.14 * Math.sin(t * win.speed * 2.7);
+                    const blackout = Math.sin(t * 0.7 + win.phase * 3) > 0.92 ? 0.12 : 1;
+                    const intensity = Math.max(0.08, Math.min(1, flicker * blackout));
+
+                    // Window light bloom
+                    const wg = ctx.createRadialGradient(wx + ww / 2, wy + wh / 2, 1, wx + ww / 2, wy + wh / 2, ww * 2.4);
+                    if (win.bloody) {
+                        wg.addColorStop(0, `rgba(224, 22, 43, ${intensity * 0.42})`);
+                    } else {
+                        wg.addColorStop(0, `rgba(212, 154, 53, ${intensity * 0.38})`);
+                    }
+                    wg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                    ctx.fillStyle = wg;
+                    ctx.beginPath();
+                    ctx.arc(wx + ww / 2, wy + wh / 2, ww * 2.4, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Glass pane
+                    ctx.fillStyle = win.bloody
+                        ? `rgba(224, 28, 45, ${0.28 + intensity * 0.52})`
+                        : `rgba(218, 152, 54, ${0.24 + intensity * 0.50})`;
+                    ctx.beginPath();
+                    ctx.moveTo(wx, wy + wh);
+                    ctx.lineTo(wx, wy + ww * 0.45);
+                    ctx.arc(wx + ww / 2, wy + ww * 0.45, ww / 2, Math.PI, 0);
+                    ctx.lineTo(wx + ww, wy + wh);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Occasional creeping shadow figure peering from window
+                    if (win.shadow && Math.sin(t * 0.45 + win.phase) > 0.25) {
+                        ctx.fillStyle = 'rgba(6, 2, 4, 0.84)';
+                        ctx.beginPath();
+                        ctx.arc(wx + ww * 0.5, wy + wh * 0.42, ww * 0.24, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.beginPath();
+                        ctx.ellipse(wx + ww * 0.5, wy + wh * 0.82, ww * 0.34, wh * 0.30, 0, Math.PI, 0);
+                        ctx.fill();
+                    }
+
+                    // Mullions / window bars
+                    ctx.strokeStyle = '#080305';
+                    ctx.lineWidth = 1.4;
+                    ctx.beginPath();
+                    ctx.moveTo(wx + ww / 2, wy);
+                    ctx.lineTo(wx + ww / 2, wy + wh);
+                    ctx.moveTo(wx, wy + wh * 0.55);
+                    ctx.lineTo(wx + ww, wy + wh * 0.55);
+                    ctx.stroke();
+                }
+
+                // Iron fence spikes flanking the manor
+                ctx.strokeStyle = flash > 0.25 ? 'rgba(200, 140, 150, 0.28)' : 'rgba(12, 6, 9, 0.95)';
+                ctx.lineWidth = 2;
+                const fenceY = 2;
+                const fenceH = 20;
+                ctx.beginPath();
+                for (let fx = -houseW * 0.95; fx <= houseW * 0.95; fx += 14) {
+                    if (Math.abs(fx) < houseW * 0.16) continue;
+                    ctx.moveTo(fx, fenceY);
+                    ctx.lineTo(fx, fenceY - fenceH);
+                }
+                ctx.moveTo(-houseW * 0.95, fenceY - fenceH * 0.65);
+                ctx.lineTo(-houseW * 0.16, fenceY - fenceH * 0.65);
+                ctx.moveTo(houseW * 0.16, fenceY - fenceH * 0.65);
+                ctx.lineTo(houseW * 0.95, fenceY - fenceH * 0.65);
+                ctx.stroke();
+
+                ctx.restore();
+            },
+
+            drawZombie(ctx, z, t, flash) {
+                const s = z.scale;
+                const phase = z.stride;
+                const bob = Math.abs(Math.sin(phase)) * 6.5;
+                const twitch = Math.sin(t * 17 + z.twitchSeed) > 0.92 ? (Math.sin(t * 53) * 0.22) : 0;
+
+                ctx.save();
+                ctx.translate(z.x, z.y - bob * s);
+                ctx.scale(z.dir * s, s);
+
+                // Silhouette fill + eerie lightning rim light
+                const baseFill = z.layer === 1
+                    ? (flash > 0.25 ? '#16070B' : '#050204')
+                    : (flash > 0.25 ? '#1E0A10' : '#0B0407');
+                ctx.fillStyle = baseFill;
+                ctx.strokeStyle = baseFill;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                if (flash > 0.22) {
+                    ctx.shadowColor = `rgba(224, 30, 50, ${flash * 0.65})`;
+                    ctx.shadowBlur = z.layer === 1 ? 14 : 8;
+                }
+
+                // Ground contact shadow
+                ctx.save();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+                ctx.beginPath();
+                ctx.ellipse(0, bob + 2, 20, 5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Running articulated legs (asymmetric lurching zombie sprint)
+                const legA = Math.sin(phase) * 0.85;
+                const legB = Math.sin(phase + Math.PI) * 0.85;
+                const kneeA = Math.max(0, -Math.cos(phase)) * 0.78;
+                const kneeB = Math.max(0, -Math.cos(phase + Math.PI)) * 0.78;
+
+                const drawLeg = (hipAngle, kneeBend, thick, shade) => {
+                    const hipX = 0;
+                    const hipY = -36;
+                    const thigh = 20;
+                    const shin = 20;
+                    const kx = hipX + Math.sin(hipAngle) * thigh;
+                    const ky = hipY + Math.cos(hipAngle) * thigh;
+                    const fx = kx + Math.sin(hipAngle - kneeBend) * shin;
+                    const fy = ky + Math.cos(hipAngle - kneeBend) * shin;
+                    ctx.strokeStyle = shade;
+                    ctx.lineWidth = thick;
+                    ctx.beginPath();
+                    ctx.moveTo(hipX, hipY);
+                    ctx.lineTo(kx, ky);
+                    ctx.lineTo(fx, fy);
+                    ctx.stroke();
+                };
+
+                // Back leg
+                drawLeg(legB, kneeB, 6.2, '#040103');
+
+                // Hunched torso leaning forward aggressively
+                const lean = z.hunch + Math.sin(phase * 2) * 0.06;
+                const shoulderX = Math.sin(lean) * 28;
+                const shoulderY = -36 - Math.cos(lean) * 28;
+
+                // Back reaching arm (clawing ahead)
+                const armWaveB = Math.sin(phase + 0.6) * 0.25;
+                ctx.strokeStyle = '#040103';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.moveTo(shoulderX - 2, shoulderY + 3);
+                ctx.lineTo(shoulderX + 16 * z.armReach, shoulderY + 3 + armWaveB * 14);
+                ctx.lineTo(shoulderX + 28 * z.armReach, shoulderY + 9 + armWaveB * 18);
+                ctx.stroke();
+
+                // Torso + tattered coat flaps fluttering behind
+                ctx.fillStyle = baseFill;
+                ctx.beginPath();
+                ctx.moveTo(-7, -34);
+                ctx.lineTo(shoulderX - 8, shoulderY - 2);
+                ctx.lineTo(shoulderX + 8, shoulderY + 4);
+                ctx.lineTo(7, -34);
+                ctx.closePath();
+                ctx.fill();
+
+                // Fluttering ragged shred trailing behind torso
+                const ragFlap = Math.sin(phase * 2 + z.twitchSeed) * 6;
+                ctx.beginPath();
+                ctx.moveTo(-5, -42);
+                ctx.lineTo(-19 - ragFlap * 0.4, -27 + ragFlap * 0.35);
+                ctx.lineTo(-11, -24);
+                ctx.lineTo(-16 - ragFlap * 0.5, -17 + ragFlap * 0.3);
+                ctx.lineTo(-2, -32);
+                ctx.closePath();
+                ctx.fill();
+
+                // Front leg
+                drawLeg(legA, kneeA, 6.8, baseFill);
+
+                // Head jerking/twitching violently forward
+                const headX = shoulderX + 6 + Math.sin(twitch) * 3;
+                const headY = shoulderY - 9 + Math.cos(phase * 2) * 1.6;
+                ctx.save();
+                ctx.translate(headX, headY);
+                ctx.rotate(lean * 0.55 + twitch);
+                ctx.fillStyle = baseFill;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 7.2, 8.6, 0.15, 0, Math.PI * 2);
+                ctx.fill();
+                // Screaming jaw jutting forward
+                ctx.beginPath();
+                ctx.moveTo(3, 2);
+                ctx.lineTo(9.5, 5.5);
+                ctx.lineTo(4.5, 8.5);
+                ctx.closePath();
+                ctx.fill();
+
+                // Glowing blood-red eye piercing the dark
+                if (z.glowEye) {
+                    ctx.shadowColor = '#E0162B';
+                    ctx.shadowBlur = 9;
+                    ctx.fillStyle = flash > 0.3 ? '#FFF2F2' : '#FF2438';
+                    ctx.beginPath();
+                    ctx.arc(4.2, -1.2, 1.8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // Front outstretched clawing arm
+                const armWaveA = Math.sin(phase) * 0.28;
+                const elbowX = shoulderX + 15 * z.armReach;
+                const elbowY = shoulderY - 2 + armWaveA * 12;
+                const handX = elbowX + 15 * z.armReach;
+                const handY = elbowY + 5 + armWaveA * 10;
+                ctx.strokeStyle = baseFill;
+                ctx.lineWidth = 5.4;
+                ctx.beginPath();
+                ctx.moveTo(shoulderX + 2, shoulderY + 3);
+                ctx.lineTo(elbowX, elbowY);
+                ctx.lineTo(handX, handY);
+                ctx.stroke();
+
+                // Clawed fingers
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(handX, handY);
+                ctx.lineTo(handX + 6, handY - 3);
+                ctx.moveTo(handX, handY);
+                ctx.lineTo(handX + 7, handY + 1);
+                ctx.moveTo(handX, handY);
+                ctx.lineTo(handX + 5, handY + 5);
+                ctx.stroke();
+
+                ctx.restore();
+            },
+
+            drawRavens(ctx, flash) {
+                ctx.save();
+                ctx.strokeStyle = flash > 0.25 ? '#260C12' : '#080305';
+                ctx.lineWidth = 2;
+                ctx.lineCap = 'round';
+                for (const rv of this.ravens) {
+                    const flap = Math.sin(rv.wing) * rv.size * 0.72;
+                    ctx.beginPath();
+                    ctx.moveTo(rv.x - rv.size, rv.y - flap);
+                    ctx.quadraticCurveTo(rv.x - rv.size * 0.35, rv.y - rv.size * 0.45, rv.x, rv.y);
+                    ctx.quadraticCurveTo(rv.x + rv.size * 0.35, rv.y - rv.size * 0.45, rv.x + rv.size, rv.y - flap);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+        };
+
         const SporesCanvas = {
             canvas: document.getElementById('spores-canvas'),
             ctx: null,
             mode: 'night',
-            nextLightningAt: Date.now() + 12000,
             particles: [],
             raf: null,
             init() {
+                HorrorBackdrop.init();
                 if (!this.canvas) return;
                 this.ctx = this.canvas.getContext('2d');
                 this.resize();
@@ -1769,8 +2706,13 @@
                 });
                 document.addEventListener('visibilitychange', () => {
                     AudioEngine.syncVolumes();
-                    if (document.hidden) this.stop();
-                    else this.start();
+                    if (document.hidden) {
+                        this.stop();
+                        HorrorBackdrop.stop();
+                    } else {
+                        this.start();
+                        HorrorBackdrop.start();
+                    }
                 });
                 this.start();
             },
@@ -1819,21 +2761,20 @@
                     this.ctx.fillStyle = p.red ? `rgba(224, 22, 43, ${p.a})` : `rgba(217, 210, 197, ${p.a * 0.5})`;
                     this.ctx.fill();
                 }
-
-                if (this.mode === 'night' && !Prefs.reducedMotion && Date.now() > this.nextLightningAt) {
-                    this.nextLightningAt = Date.now() + 14000 + Math.random() * 18000;
-                    triggerLightning();
-                    AudioEngine.thunder();
-                }
             }
         };
 
-        function triggerLightning() {
+        function triggerLightning(fromBackdrop = false) {
             if (Prefs.reducedMotion) return;
             const elFlash = document.getElementById('lightning-flash');
-            elFlash.classList.remove('flash');
-            void elFlash.offsetWidth;
-            elFlash.classList.add('flash');
+            if (elFlash) {
+                elFlash.classList.remove('flash');
+                void elFlash.offsetWidth;
+                elFlash.classList.add('flash');
+            }
+            if (!fromBackdrop || HorrorBackdrop.bolts.length === 0) {
+                HorrorBackdrop.spawnBolt();
+            }
         }
 
         /* =========================================================
@@ -2860,6 +3801,7 @@
                 const isDayMode = phase === 'DISCUSSION' || phase === 'VOTING' || phase === 'VOTE_REVEAL' || phase === 'DEFENSE' || phase === 'VERDICT';
                 document.body.classList.toggle('mode-day', isDayMode);
                 SporesCanvas.mode = isDayMode ? 'day' : 'night';
+                HorrorBackdrop.mode = isDayMode ? 'day' : 'night';
 
                 if (isNew) {
                     if (phase === 'LOBBY') AudioEngine.setPhaseMusic('lobby');
@@ -3706,8 +4648,8 @@
                             onClick: () => AudioEngine.testSting()
                         }),
                         toggleRow(I18n.t('enableNarrator'), Prefs.narratorEnabled, v => Prefs.narratorEnabled = v),
-                        toggleRow(I18n.t('reducedMotion'), Prefs.reducedMotion, v => { Prefs.reducedMotion = v; document.body.classList.toggle('reduced-motion', v); }),
-                        toggleRow(I18n.t('lowPerf'), Prefs.lowPerf, v => { Prefs.lowPerf = v; SporesCanvas.resize(); }),
+                        toggleRow(I18n.t('reducedMotion'), Prefs.reducedMotion, v => { Prefs.reducedMotion = v; document.body.classList.toggle('reduced-motion', v); if (v) { SporesCanvas.stop(); HorrorBackdrop.stop(); HorrorBackdrop.render(); } else { SporesCanvas.start(); HorrorBackdrop.start(); } }),
+                        toggleRow(I18n.t('lowPerf'), Prefs.lowPerf, v => { Prefs.lowPerf = v; SporesCanvas.resize(); HorrorBackdrop.resize(); }),
                         toggleRow(I18n.t('haptics'), Prefs.haptics, v => Prefs.haptics = v)
                     ])
                 ]);
@@ -3785,6 +4727,7 @@
         }
 
         window.onload = async function() {
+            if (Prefs.reducedMotion) document.body.classList.add('reduced-motion');
             bindHeader();
             SporesCanvas.init();
             try {
