@@ -230,7 +230,6 @@ export function App() {
                   onExtendDiscussion={() => void game.actions.extendDiscussion()}
                   onStartVoting={() => void game.actions.startVoting()}
                   onSkipDefense={() => void game.actions.skipDefenseToVerdict()}
-                  onRingGavel={() => void game.actions.ringGavel()}
                   onOpenMyRole={() => setModal('myRole')}
                   onOpenDetectiveLog={() => setModal('detectiveLog')}
                 />

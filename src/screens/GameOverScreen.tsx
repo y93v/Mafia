@@ -24,7 +24,8 @@ export function GameOverScreen({
   onLeaveRoom,
 }: GameOverScreenProps) {
   const isMafia = room.winner === 'mafia';
-  const mins = room.startedAt ? Math.max(1, Math.round((Date.now() - room.startedAt) / 60000)) : 1;
+  const endMs = room.endedAt || Date.now();
+  const mins = room.startedAt ? Math.max(1, Math.round((endMs - room.startedAt) / 60000)) : 1;
   const survivors = room.publicPlayers.filter((p) => p.alive).length;
   const roleColors: Record<RoleType, string> = {
     mafia: 'text-[#E0162B]',
@@ -129,7 +130,7 @@ export function GameOverScreen({
               key={idx}
               className="text-xs text-[#E4DDD0]/85 border-r-2 border-[#B80F1E] pr-3 py-0.5 leading-relaxed"
             >
-              [{t.roundLabel} {ev.round}] {ev.text}
+              [{t.roundLabel} {ev.round}] {(lang === 'ar' ? ev.textAr : ev.textEn) || ev.text}
             </div>
           ))}
         </div>

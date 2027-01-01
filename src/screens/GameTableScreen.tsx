@@ -35,7 +35,6 @@ interface GameTableScreenProps {
   onExtendDiscussion: () => void;
   onStartVoting: () => void;
   onSkipDefense: () => void;
-  onRingGavel: () => void;
   onOpenMyRole: () => void;
   onOpenDetectiveLog: () => void;
 }
@@ -62,7 +61,6 @@ export function GameTableScreen({
   onExtendDiscussion,
   onStartVoting,
   onSkipDefense,
-  onRingGavel,
   onOpenMyRole,
   onOpenDetectiveLog,
 }: GameTableScreenProps) {
@@ -98,7 +96,10 @@ export function GameTableScreen({
     }
   } else if (phase === 'DISCUSSION') {
     title = t.discussionTitle;
-    subtitle = room.morningAnnouncement || t.discussionSub;
+    subtitle =
+      (lang === 'ar' ? room.morningAnnouncementAr : room.morningAnnouncementEn) ||
+      room.morningAnnouncement ||
+      t.discussionSub;
   } else if (phase === 'VOTING') {
     canSelect = me.alive;
     selectStyle = 'selected';
@@ -160,14 +161,17 @@ export function GameTableScreen({
     });
   }
 
-  const aliveCount = players.filter((p) => p.alive).length;
-  const votedCount = phase === 'VOTING' ? Object.keys(room.publicVotes || {}).length : 0;
+  const aliveSet = new Set(players.filter((p) => p.alive).map((p) => p.uid));
+  const aliveCount = aliveSet.size;
+  const votedCount =
+    phase === 'VOTING'
+      ? Object.keys(room.publicVotes || {}).filter((uid) => aliveSet.has(uid)).length
+      : 0;
   const totalVerdict = execCount + pardonCount;
   const execPct = totalVerdict > 0 ? Math.round((execCount / totalVerdict) * 100) : 50;
 
   const selPlayer = selectedTarget ? players.find((p) => p.uid === selectedTarget) : null;
   const selSuffix = selPlayer ? `: ${selPlayer.name}` : '';
-  const gavelUsed = (room.gavelRound || 0) === room.round;
 
   const readyList = Array.isArray(room.readyToVoteUids) ? room.readyToVoteUids : [];
   const aliveHumans = players.filter((p) => p.alive && !p.isBot).length;
@@ -473,20 +477,6 @@ export function GameTableScreen({
             )}
           </>
         )}
-
-        {isHost &&
-          (phase === 'DISCUSSION' || phase === 'VOTING' || phase === 'DEFENSE' || phase === 'VERDICT') && (
-            <button
-              type="button"
-              disabled={gavelUsed}
-              onClick={onRingGavel}
-              className={`btn-crypt px-3.5 py-3 rounded-xl text-xs font-black border-[#C48B28]/50 text-[#E5B354] ${
-                gavelUsed ? 'opacity-40 cursor-not-allowed' : ''
-              }`}
-            >
-              {t.gavelBtn}
-            </button>
-          )}
 
         {myPrivate?.role && (
           <button

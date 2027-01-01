@@ -87,6 +87,8 @@ export interface PublicEvent {
   round: number;
   type: 'dawn' | 'vote' | string;
   text: string;
+  textAr?: string;
+  textEn?: string;
 }
 
 export interface VoteRevealEntry {
@@ -107,6 +109,8 @@ export interface RoomDoc {
   publicEvents: PublicEvent[];
   phaseEndsAt: number | null;
   morningAnnouncement: string | null;
+  morningAnnouncementAr?: string | null;
+  morningAnnouncementEn?: string | null;
   eliminatedThisPhase: string | null;
   publicVotes: Record<string, string>;
   voteRevealList?: VoteRevealEntry[];
@@ -115,11 +119,10 @@ export interface RoomDoc {
   verdictVotes: Record<string, 'execute' | 'pardon'>;
   revote: boolean;
   readyToVoteUids?: string[];
-  gavelRound?: number;
-  gavelNonce?: number;
   winner: 'mafia' | 'citizens' | null;
   startedAt: number | null;
-  resolvedKeys?: Record<string, boolean>;
+  endedAt?: number | null;
+  resolvedKeys?: Record<string, boolean | number>;
   createdAt: number;
 }
 
@@ -149,6 +152,8 @@ export interface ToastItem {
 export interface CrimeSceneData {
   victim: PublicPlayer;
   announcement: string;
+  announcementAr?: string;
+  announcementEn?: string;
 }
 
 export type ConnectionStatus = 'connected' | 'reconnecting' | 'offline';

@@ -177,7 +177,8 @@ export function Overlays({
                 </div>
               )}
               <p className="text-xs sm:text-sm text-[#E4DDD0]/85 leading-relaxed">
-                {crimeScene.announcement}
+                {(lang === 'ar' ? crimeScene.announcementAr : crimeScene.announcementEn) ||
+                  crimeScene.announcement}
               </p>
               <button
                 type="button"

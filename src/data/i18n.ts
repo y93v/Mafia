@@ -113,8 +113,6 @@ export interface TranslationDict {
   accusedTag: string;
   spectatorBanner: string;
   readyToVote: string;
-  gavelBtn: string;
-  gavelToast: string;
   voteRevealTitle: string;
   voteRevealSub: string;
   slainBy: string;
@@ -267,8 +265,6 @@ export const DICT: Record<Lang, TranslationDict> = {
     accusedTag: 'في القفص',
     spectatorBanner: 'لقد قُتلت... يمكنك مراقبة القرية بصمت دون كشف الأسرار.',
     readyToVote: 'جاهز للتصويت',
-    gavelBtn: 'مطرقة الصمت',
-    gavelToast: 'مطرقة الصمت! التزموا الهدوء.',
     voteRevealTitle: 'فرز الأصوات...',
     voteRevealSub: 'تنكشف الخيانات صوتاً تلو الآخر...',
     slainBy: 'ذُبح على يد',
@@ -465,8 +461,6 @@ export const DICT: Record<Lang, TranslationDict> = {
     accusedTag: 'In Cage',
     spectatorBanner: 'You were slain... observe silently without spoiling.',
     readyToVote: 'Ready to Vote',
-    gavelBtn: 'Silence Gavel',
-    gavelToast: 'Silence Gavel! Order in the village.',
     voteRevealTitle: 'Counting Votes...',
     voteRevealSub: 'Betrayals are revealed one by one...',
     slainBy: 'Slain by',

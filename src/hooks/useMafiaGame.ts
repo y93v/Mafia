@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getDoc,
+  getDocFromServer,
   getDocs,
   getDocsFromServer,
   onSnapshot,
@@ -10,6 +11,8 @@ import {
   setDoc,
   updateDoc,
   where,
+  type DocumentReference,
+  type DocumentSnapshot,
   type Unsubscribe,
 } from 'firebase/firestore';
 import type {
@@ -30,7 +33,31 @@ import { BOT_NAMES_AR, BOT_NAMES_EN, HORROR_AVATARS, PRESETS } from '../data/ava
 import { DICT } from '../data/i18n';
 import { firebaseClient, PREFS_STORAGE_KEY } from '../services/firebase';
 import { audioEngine } from '../services/audioEngine';
-import { checkWinner, generateRoomCode, shuffleRoles, validateLobby } from '../services/rules';
+import {
+  checkWinner,
+  generateRoomCode,
+  getNextNightStep,
+  resolveMafiaNightTarget,
+  sanitizeDayVotes,
+  shuffleRoles,
+  tallyDayVotes,
+  tallyVerdictVotes,
+  validateLobby,
+} from '../services/rules';
+
+const INPUT_PHASE_GRACE_MS = 800;
+const CLAIM_LEASE_MS = 12000;
+const HEARTBEAT_INTERVAL_MS = 12000;
+const HOST_FAILOVER_TIMEOUT_MS = 35000;
+const ACTIVE_PRESENCE_WINDOW_MS = 28000;
+
+async function getDocFresh(ref: DocumentReference): Promise<DocumentSnapshot> {
+  try {
+    return await getDocFromServer(ref);
+  } catch {
+    return await getDoc(ref);
+  }
+}
 
 function loadInitialPrefs(): UserPrefs {
   const base: UserPrefs = {
@@ -99,6 +126,10 @@ export function useMafiaGame() {
     turnLabel: '',
   });
 
+  // Match-scoped private role so previous match roles never leak during transitions
+  const validPrivate =
+    myPrivate && room && myPrivate.matchId === room.matchId ? myPrivate : null;
+
   // Refs for fresh state inside intervals and Firestore callbacks
   const langRef = useRef<Lang>(lang);
   langRef.current = lang;
@@ -108,18 +139,27 @@ export function useMafiaGame() {
   roomRef.current = room;
   const roomIdRef = useRef<string | null>(roomId);
   roomIdRef.current = roomId;
-  const myPrivateRef = useRef<PrivatePlayer | null>(myPrivate);
-  myPrivateRef.current = myPrivate;
+  const myPrivateRef = useRef<PrivatePlayer | null>(validPrivate);
+  myPrivateRef.current = validPrivate;
   const privateActionsRef = useRef<Record<string, PrivateAction>>(privateActions);
   privateActionsRef.current = privateActions;
   const uidRef = useRef<string | null>(uid);
   uidRef.current = uid;
   const sleepClosedRef = useRef(false);
   const lastPhaseKeyRef = useRef('');
-  const lastGavelNonceRef = useRef(0);
   const advancingKeyRef = useRef<string | null>(null);
+  const fastForwardKeyRef = useRef<string>('');
   const revealedVoteCountRef = useRef(0);
   const toastCounterRef = useRef(0);
+
+  // Server-clock offset synchronization (NTP-style via Firestore serverTimestamp)
+  const serverOffsetRef = useRef(0);
+  const hasSyncedClockRef = useRef(false);
+  const pendingPresenceSentAtRef = useRef<number | null>(null);
+  const lastSyncedPresenceMsRef = useRef<number | null>(null);
+
+  const serverNow = useCallback(() => Date.now() + serverOffsetRef.current, []);
+
   const unsubsRef = useRef<{
     room: Unsubscribe | null;
     priv: Unsubscribe | null;
@@ -143,7 +183,7 @@ export function useMafiaGame() {
     setToasts((prev) => [...prev.slice(-3), { id, msg, type }]);
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 3200);
+    }, 3400);
   }, []);
 
   const triggerLightning = useCallback(() => {
@@ -258,106 +298,113 @@ export function useMafiaGame() {
     setMafiaActions({});
   }, []);
 
-  const buildGameOverPlayers = useCallback(
+  const loadMatchRoleMap = useCallback(
     async (
       curRoomId: string,
       matchId: string,
-      updatedPlayers: PublicPlayer[],
-      roleMap: Record<string, RoleType>
-    ): Promise<PublicPlayer[]> => {
-      const actionsCol = firebaseClient.privateActionsCol(curRoomId);
-      let actionsSnap;
-      try {
-        actionsSnap = await getDocsFromServer(actionsCol);
-      } catch {
-        actionsSnap = await getDocs(actionsCol);
-      }
-      const mafiaByRound: Record<number, Record<string, string[]>> = {};
-      const docByRound: Record<number, string> = {};
-      actionsSnap.forEach((d) => {
-        const a = d.data() as PrivateAction;
-        if (!a || a.matchId !== matchId) return;
-        if (a.phase === 'NIGHT_MAFIA' && a.targetUid !== 'skip') {
-          if (!mafiaByRound[a.round]) mafiaByRound[a.round] = {};
-          if (!mafiaByRound[a.round][a.targetUid]) mafiaByRound[a.round][a.targetUid] = [];
-          const kp = updatedPlayers.find((p) => p.uid === a.uid);
-          if (kp) mafiaByRound[a.round][a.targetUid].push(kp.name);
-        }
-        if (a.phase === 'NIGHT_DOCTOR' && a.targetUid !== 'skip') {
-          docByRound[a.round] = a.targetUid;
-        }
-      });
-
-      return updatedPlayers.map((p) => {
-        let killedByName: string | null = null;
-        if (!p.alive) {
-          for (const [rStr, targets] of Object.entries(mafiaByRound)) {
-            const r = Number(rStr);
-            if (targets[p.uid]?.length && docByRound[r] !== p.uid) {
-              killedByName = targets[p.uid].join('، ');
-              break;
+      publicPlayers: PublicPlayer[]
+    ): Promise<Record<string, RoleType>> => {
+      const roleMap: Record<string, RoleType> = {};
+      await Promise.all(
+        publicPlayers.map(async (p) => {
+          try {
+            const ps = await getDocFresh(firebaseClient.privatePlayerRef(curRoomId, p.uid));
+            if (ps.exists()) {
+              const data = ps.data() as PrivatePlayer;
+              if (!data.matchId || data.matchId === matchId) {
+                roleMap[p.uid] = data.role;
+              }
             }
+          } catch {
+            // Ignore individual read error
           }
-        }
-        return { ...p, revealedRole: roleMap[p.uid] ?? null, killedByName };
-      });
+        })
+      );
+      return roleMap;
     },
+    []
+  );
+
+  const buildGameOverPlayers = useCallback(
+    (updatedPlayers: PublicPlayer[], roleMap: Record<string, RoleType>): PublicPlayer[] =>
+      updatedPlayers.map((p) => ({
+        ...p,
+        revealedRole: roleMap[p.uid] ?? p.revealedRole ?? null,
+        killedByName: p.killedByName ?? null,
+      })),
     []
   );
 
   const runBotNightActions = useCallback(
-    async (curRoomId: string, curRoom: RoomDoc, targetPhase: 'NIGHT_MAFIA' | 'NIGHT_DOCTOR' | 'NIGHT_DETECTIVE') => {
-      const { matchId, round, publicPlayers } = curRoom;
+    async (
+      curRoomId: string,
+      curRoom: RoomDoc,
+      targetPhase: 'NIGHT_MAFIA' | 'NIGHT_DOCTOR' | 'NIGHT_DETECTIVE'
+    ) => {
+      const { matchId, round, publicPlayers, publicSettings } = curRoom;
       const alive = publicPlayers.filter((p) => p.alive);
+      const now = serverNow();
+
       for (const p of alive) {
         if (!p.isBot) continue;
-        const ps = await getDoc(firebaseClient.privatePlayerRef(curRoomId, p.uid));
+        const ps = await getDocFresh(firebaseClient.privatePlayerRef(curRoomId, p.uid));
         if (!ps.exists()) continue;
-        const role = (ps.data() as PrivatePlayer).role;
-        if (targetPhase === 'NIGHT_MAFIA' && role === 'mafia') {
-          const targets = alive.filter((t) => t.uid !== p.uid);
+        const priv = ps.data() as PrivatePlayer;
+        if (priv.matchId && priv.matchId !== matchId) continue;
+
+        if (targetPhase === 'NIGHT_MAFIA' && priv.role === 'mafia') {
+          const teamSet = new Set([p.uid, ...(priv.teammates || [])]);
+          const targets = alive.filter((t) => !teamSet.has(t.uid));
           if (targets.length) {
             const pick = targets[Math.floor(Math.random() * targets.length)].uid;
             await setDoc(
               firebaseClient.privateActionRef(curRoomId, `${matchId}_${round}_${targetPhase}_${p.uid}`),
-              { matchId, round, phase: targetPhase, uid: p.uid, targetUid: pick, createdAt: Date.now() }
+              { matchId, round, phase: targetPhase, uid: p.uid, targetUid: pick, createdAt: now }
             );
           }
-        } else if (targetPhase === 'NIGHT_DOCTOR' && role === 'doctor') {
-          const pick = alive[Math.floor(Math.random() * alive.length)].uid;
-          await setDoc(
-            firebaseClient.privateActionRef(curRoomId, `${matchId}_${round}_${targetPhase}_${p.uid}`),
-            { matchId, round, phase: targetPhase, uid: p.uid, targetUid: pick, createdAt: Date.now() }
-          );
+        } else if (targetPhase === 'NIGHT_DOCTOR' && priv.role === 'doctor') {
+          const targets = alive.filter((t) => publicSettings.docSelf || t.uid !== p.uid);
+          if (targets.length) {
+            const pick = targets[Math.floor(Math.random() * targets.length)].uid;
+            await setDoc(
+              firebaseClient.privateActionRef(curRoomId, `${matchId}_${round}_${targetPhase}_${p.uid}`),
+              { matchId, round, phase: targetPhase, uid: p.uid, targetUid: pick, createdAt: now }
+            );
+          }
         }
       }
     },
-    []
+    [serverNow]
   );
 
-  const runBotVotes = useCallback(async (curRoomId: string, curRoom: RoomDoc, isRevote = false) => {
-    const { matchId, round, publicPlayers } = curRoom;
-    const alive = publicPlayers.filter((p) => p.alive);
-    for (const p of alive) {
-      if (!p.isBot) continue;
-      const others = alive.filter((t) => t.uid !== p.uid);
-      const pick =
-        Math.random() < 0.2 || !others.length
-          ? 'skip'
-          : others[Math.floor(Math.random() * others.length)].uid;
-      const key = `${matchId}_${round}_VOTING_${isRevote ? 'revote_' : ''}${p.uid}`;
-      await setDoc(firebaseClient.privateActionRef(curRoomId, key), {
-        matchId,
-        round,
-        phase: 'VOTING',
-        isRevote,
-        uid: p.uid,
-        targetUid: pick,
-        createdAt: Date.now(),
-      });
-      await updateDoc(firebaseClient.roomRef(curRoomId), { [`publicVotes.${p.uid}`]: pick });
-    }
-  }, []);
+  const runBotVotes = useCallback(
+    async (curRoomId: string, curRoom: RoomDoc, isRevote = false) => {
+      const { matchId, round, publicPlayers } = curRoom;
+      const alive = publicPlayers.filter((p) => p.alive);
+      const now = serverNow();
+
+      for (const p of alive) {
+        if (!p.isBot) continue;
+        const others = alive.filter((t) => t.uid !== p.uid);
+        const pick =
+          Math.random() < 0.2 || !others.length
+            ? 'skip'
+            : others[Math.floor(Math.random() * others.length)].uid;
+        const key = `${matchId}_${round}_VOTING_${isRevote ? 'revote_' : ''}${p.uid}`;
+        await setDoc(firebaseClient.privateActionRef(curRoomId, key), {
+          matchId,
+          round,
+          phase: 'VOTING',
+          isRevote,
+          uid: p.uid,
+          targetUid: pick,
+          createdAt: now,
+        });
+        await updateDoc(firebaseClient.roomRef(curRoomId), { [`publicVotes.${p.uid}`]: pick });
+      }
+    },
+    [serverNow]
+  );
 
   const runBotVerdictVotes = useCallback(
     async (curRoomId: string, curRoom: RoomDoc, accusedUid: string | null) => {
@@ -374,6 +421,9 @@ export function useMafiaGame() {
   const resolveNight = useCallback(
     async (curRoomId: string, curRoom: RoomDoc) => {
       const { matchId, round, publicPlayers, publicSettings, publicEvents } = curRoom;
+      const roleMap = await loadMatchRoleMap(curRoomId, matchId, publicPlayers);
+      const aliveSet = new Set(publicPlayers.filter((p) => p.alive).map((p) => p.uid));
+
       const actionsCol = firebaseClient.privateActionsCol(curRoomId);
       let actionsSnap;
       try {
@@ -381,72 +431,87 @@ export function useMafiaGame() {
       } catch {
         actionsSnap = await getDocs(actionsCol);
       }
+
       const mafiaVotes: Record<string, string> = {};
       let doctorTarget: string | null = null;
       actionsSnap.forEach((d) => {
         const a = d.data() as PrivateAction;
         if (a.matchId !== matchId || a.round !== round) return;
-        if (a.phase === 'NIGHT_MAFIA' && a.targetUid !== 'skip') mafiaVotes[a.uid] = a.targetUid;
-        if (a.phase === 'NIGHT_DOCTOR' && a.targetUid !== 'skip') doctorTarget = a.targetUid;
-      });
-
-      const counts: Record<string, number> = {};
-      Object.values(mafiaVotes).forEach((tid) => {
-        counts[tid] = (counts[tid] || 0) + 1;
-      });
-      let victimUid: string | null = null;
-      let maxV = 0;
-      for (const [tid, c] of Object.entries(counts)) {
-        if (c > maxV) {
-          maxV = c;
-          victimUid = tid;
+        if (a.phase === 'NIGHT_MAFIA' && a.targetUid !== 'skip') {
+          mafiaVotes[a.uid] = a.targetUid;
         }
-      }
+        if (
+          a.phase === 'NIGHT_DOCTOR' &&
+          a.targetUid !== 'skip' &&
+          aliveSet.has(a.uid) &&
+          roleMap[a.uid] === 'doctor' &&
+          aliveSet.has(a.targetUid) &&
+          (publicSettings.docSelf || a.targetUid !== a.uid)
+        ) {
+          doctorTarget = a.targetUid;
+        }
+      });
 
-      const roleMap: Record<string, RoleType> = {};
-      await Promise.all(
-        publicPlayers.map(async (p) => {
-          const ps = await getDoc(firebaseClient.privatePlayerRef(curRoomId, p.uid));
-          if (ps.exists()) roleMap[p.uid] = (ps.data() as PrivatePlayer).role;
-        })
-      );
+      const { victimUid, killerUids } = resolveMafiaNightTarget(mafiaVotes, publicPlayers, roleMap);
 
       let killedUid: string | null = null;
-      const isAr = langRef.current === 'ar';
-      let announcement = isAr
-        ? 'مرّت الليلة بصمت مخيف... لم يُقتل أحد.'
-        : 'The night passed in eerie silence... nobody died.';
+      let killedByName: string | null = null;
+      let announcementAr = 'مرّت الليلة بصمت مخيف... لم يُقتل أحد.';
+      let announcementEn = 'The night passed in eerie silence... nobody died.';
+
       if (victimUid) {
         const v = publicPlayers.find((p) => p.uid === victimUid);
         if (doctorTarget === victimUid) {
-          announcement = isAr
-            ? 'هاجم القتلة في الظلام، لكن طبيب الطاعون أنقذ الضحية!'
-            : 'Killers struck in the dark, but the Plague Doctor saved them!';
+          announcementAr = 'هاجم القتلة في الظلام، لكن طبيب الطاعون أنقذ الضحية!';
+          announcementEn = 'Killers struck in the dark, but the Plague Doctor saved them!';
         } else if (v) {
           killedUid = victimUid;
-          announcement = isAr
-            ? `عُثر على جثة "${v.name}" غارقة في الدماء عند الفجر!`
-            : `"${v.name}" was found slain at dawn!`;
+          const killerNames = killerUids
+            .map((kUid) => publicPlayers.find((p) => p.uid === kUid)?.name)
+            .filter((n): n is string => Boolean(n));
+          killedByName = killerNames.length ? killerNames.join('، ') : null;
+          announcementAr = `عُثر على جثة "${v.name}" غارقة في الدماء عند الفجر!`;
+          announcementEn = `"${v.name}" was found slain at dawn!`;
         }
       }
 
+      const announcement = langRef.current === 'ar' ? announcementAr : announcementEn;
+
       const updatedPlayers = publicPlayers.map((p) =>
         p.uid === killedUid
-          ? { ...p, alive: false, revealedRole: publicSettings.revealOnElim ? roleMap[p.uid] : null }
+          ? {
+              ...p,
+              alive: false,
+              revealedRole: publicSettings.revealOnElim ? roleMap[p.uid] ?? null : null,
+              killedByName,
+            }
           : p
       );
-      const newEvents = [...publicEvents, { round, type: 'dawn' as const, text: announcement }];
+      const newEvents = [
+        ...publicEvents,
+        {
+          round,
+          type: 'dawn' as const,
+          text: announcement,
+          textAr: announcementAr,
+          textEn: announcementEn,
+        },
+      ];
       const winner = checkWinner(updatedPlayers, roleMap);
+      const now = serverNow();
 
       if (winner) {
-        const allRevealed = await buildGameOverPlayers(curRoomId, matchId, updatedPlayers, roleMap);
+        const allRevealed = buildGameOverPlayers(updatedPlayers, roleMap);
         await updateDoc(firebaseClient.roomRef(curRoomId), {
           publicPlayers: allRevealed,
           publicEvents: newEvents,
           morningAnnouncement: announcement,
+          morningAnnouncementAr: announcementAr,
+          morningAnnouncementEn: announcementEn,
           eliminatedThisPhase: killedUid,
           phase: 'GAME_OVER',
           winner,
+          endedAt: now,
           phaseEndsAt: null,
         });
       } else {
@@ -454,14 +519,16 @@ export function useMafiaGame() {
           publicPlayers: updatedPlayers,
           publicEvents: newEvents,
           morningAnnouncement: announcement,
+          morningAnnouncementAr: announcementAr,
+          morningAnnouncementEn: announcementEn,
           eliminatedThisPhase: killedUid,
           readyToVoteUids: [],
           phase: 'DISCUSSION',
-          phaseEndsAt: Date.now() + (publicSettings.discussionDuration || 90) * 1000,
+          phaseEndsAt: now + (publicSettings.discussionDuration || 90) * 1000,
         });
       }
     },
-    [buildGameOverPlayers]
+    [buildGameOverPlayers, loadMatchRoleMap, serverNow]
   );
 
   const startVoting = useCallback(async () => {
@@ -472,94 +539,93 @@ export function useMafiaGame() {
       phase: 'VOTING',
       revote: false,
       publicVotes: {},
-      phaseEndsAt: Date.now() + (curRoom.publicSettings.votingDuration || 45) * 1000,
+      phaseEndsAt: serverNow() + (curRoom.publicSettings.votingDuration || 45) * 1000,
     });
     await runBotVotes(curRoomId, curRoom, false);
-  }, [runBotVotes]);
+  }, [runBotVotes, serverNow]);
 
-  const resolveVoting = useCallback(async (curRoomId: string, curRoom: RoomDoc) => {
-    const { matchId, round } = curRoom;
-    const isRevote = !!curRoom.revote;
-    const actionsCol = firebaseClient.privateActionsCol(curRoomId);
-    let actionsSnap;
-    try {
-      actionsSnap = await getDocsFromServer(actionsCol);
-    } catch {
-      actionsSnap = await getDocs(actionsCol);
-    }
-    const votes: Record<string, string> = {};
-    actionsSnap.forEach((d) => {
-      const a = d.data() as PrivateAction;
-      if (
-        a.matchId === matchId &&
-        a.round === round &&
-        a.phase === 'VOTING' &&
-        Boolean(a.isRevote) === isRevote
-      ) {
-        votes[a.uid] = a.targetUid;
+  const resolveVoting = useCallback(
+    async (curRoomId: string, curRoom: RoomDoc) => {
+      const { matchId, round } = curRoom;
+      const isRevote = !!curRoom.revote;
+
+      const latestRoomSnap = await getDocFresh(firebaseClient.roomRef(curRoomId));
+      const latestRoom = latestRoomSnap.exists() ? (latestRoomSnap.data() as RoomDoc) : curRoom;
+
+      const actionsCol = firebaseClient.privateActionsCol(curRoomId);
+      let actionsSnap;
+      try {
+        actionsSnap = await getDocsFromServer(actionsCol);
+      } catch {
+        actionsSnap = await getDocs(actionsCol);
       }
-    });
-    const voteRevealList = Object.entries(votes).map(([voterUid, targetUid]) => ({
-      voterUid,
-      targetUid,
-    }));
-    const revealMs = Math.max(3200, voteRevealList.length * 800 + 1200);
-    await updateDoc(firebaseClient.roomRef(curRoomId), {
-      publicVotes: votes,
-      voteRevealList,
-      voteRevealStartedAt: Date.now(),
-      phase: 'VOTE_REVEAL',
-      phaseEndsAt: Date.now() + revealMs,
-    });
-  }, []);
+
+      // Merge publicVotes + privateActions so no vote is ever dropped under packet loss
+      const rawVotes: Record<string, string> = { ...(latestRoom.publicVotes || {}) };
+      actionsSnap.forEach((d) => {
+        const a = d.data() as PrivateAction;
+        if (
+          a.matchId === matchId &&
+          a.round === round &&
+          a.phase === 'VOTING' &&
+          Boolean(a.isRevote) === isRevote
+        ) {
+          rawVotes[a.uid] = a.targetUid;
+        }
+      });
+
+      const votes = sanitizeDayVotes(rawVotes, latestRoom.publicPlayers);
+      const voteRevealList = Object.entries(votes).map(([voterUid, targetUid]) => ({
+        voterUid,
+        targetUid,
+      }));
+      const revealMs = Math.max(3200, voteRevealList.length * 800 + 1200);
+      const now = serverNow();
+
+      await updateDoc(firebaseClient.roomRef(curRoomId), {
+        publicVotes: votes,
+        voteRevealList,
+        voteRevealStartedAt: now,
+        phase: 'VOTE_REVEAL',
+        phaseEndsAt: now + revealMs,
+      });
+    },
+    [serverNow]
+  );
 
   const finalizeVotingAfterReveal = useCallback(
     async (curRoomId: string, curRoom: RoomDoc) => {
       const { matchId, round, publicPlayers, publicSettings, publicEvents, publicVotes } = curRoom;
       const isRevote = !!curRoom.revote;
-      const votes = publicVotes || {};
+      const votes = sanitizeDayVotes(publicVotes || {}, publicPlayers);
+      const { topUid, isTie } = tallyDayVotes(votes);
+      const now = serverNow();
 
-      const counts: Record<string, number> = {};
-      Object.values(votes).forEach((tid) => {
-        counts[tid] = (counts[tid] || 0) + 1;
-      });
-      let topUid: string | null = null;
-      let topC = 0;
-      let tie = false;
-      for (const [tid, c] of Object.entries(counts)) {
-        if (c > topC) {
-          topC = c;
-          topUid = tid;
-          tie = false;
-        } else if (c === topC) {
-          tie = true;
-        }
-      }
-
-      const isAr = langRef.current === 'ar';
-      if (topUid && topUid !== 'skip' && !tie) {
+      if (topUid && topUid !== 'skip' && !isTie) {
         if (isRevote) {
-          const roleMap: Record<string, RoleType> = {};
-          await Promise.all(
-            publicPlayers.map(async (p) => {
-              const ps = await getDoc(firebaseClient.privatePlayerRef(curRoomId, p.uid));
-              if (ps.exists()) roleMap[p.uid] = (ps.data() as PrivatePlayer).role;
-            })
-          );
+          const roleMap = await loadMatchRoleMap(curRoomId, matchId, publicPlayers);
           const victim = publicPlayers.find((p) => p.uid === topUid);
-          const msg = isAr
-            ? `الحكم النهائي: أعدمت القرية "${victim?.name || ''}" مباشرة في جولة الإعادة!`
-            : `Final Judgment: The village executed "${victim?.name || ''}" directly in the revote!`;
+          const msgAr = `الحكم النهائي: أعدمت القرية "${victim?.name || ''}" مباشرة في جولة الإعادة!`;
+          const msgEn = `Final Judgment: The village executed "${victim?.name || ''}" directly in the revote!`;
+          const msg = langRef.current === 'ar' ? msgAr : msgEn;
+
           const updatedPlayers = publicPlayers.map((p) =>
             p.uid === topUid
-              ? { ...p, alive: false, revealedRole: publicSettings.revealOnElim ? roleMap[p.uid] : null }
+              ? {
+                  ...p,
+                  alive: false,
+                  revealedRole: publicSettings.revealOnElim ? roleMap[p.uid] ?? null : null,
+                }
               : p
           );
-          const newEvents = [...publicEvents, { round, type: 'vote' as const, text: msg }];
+          const newEvents = [
+            ...publicEvents,
+            { round, type: 'vote' as const, text: msg, textAr: msgAr, textEn: msgEn },
+          ];
           const winner = checkWinner(updatedPlayers, roleMap);
 
           if (winner) {
-            const allRevealed = await buildGameOverPlayers(curRoomId, matchId, updatedPlayers, roleMap);
+            const allRevealed = buildGameOverPlayers(updatedPlayers, roleMap);
             await updateDoc(firebaseClient.roomRef(curRoomId), {
               publicPlayers: allRevealed,
               publicEvents: newEvents,
@@ -570,6 +636,7 @@ export function useMafiaGame() {
               eliminatedThisPhase: topUid,
               phase: 'GAME_OVER',
               winner,
+              endedAt: now,
               phaseEndsAt: null,
             });
           } else {
@@ -583,7 +650,7 @@ export function useMafiaGame() {
               eliminatedThisPhase: topUid,
               phase: 'NIGHT_START',
               round: round + 1,
-              phaseEndsAt: Date.now() + 3500,
+              phaseEndsAt: now + 3500,
             });
           }
         } else {
@@ -593,19 +660,28 @@ export function useMafiaGame() {
             accusedUid: topUid,
             verdictVotes: {},
             phase: 'DEFENSE',
-            phaseEndsAt: Date.now() + defSec * 1000,
+            phaseEndsAt: now + defSec * 1000,
           });
         }
       } else {
-        const msg = isAr
-          ? isRevote
+        const isSkipWin = topUid === 'skip' && !isTie;
+        const msgAr = isSkipWin
+          ? 'قررت القرية الامتناع عن الإعدام هذه الليلة.'
+          : isRevote
             ? 'انتهت جولة الإعادة بالتعادل — لم يُعدم أحد الليلة.'
-            : 'ترددت القرية بالتعادل، لم يُسحب أحد إلى القفص.'
+            : 'ترددت القرية بالتعادل، لم يُسحب أحد إلى القفص.';
+        const msgEn = isSkipWin
+          ? 'The village chose to abstain from executing anyone tonight.'
           : isRevote
             ? 'The revote ended in a tie — nobody was executed.'
             : 'The village hesitated in a tie. Nobody was put in the cage.';
+        const msg = langRef.current === 'ar' ? msgAr : msgEn;
+
         await updateDoc(firebaseClient.roomRef(curRoomId), {
-          publicEvents: [...publicEvents, { round, type: 'vote', text: msg }],
+          publicEvents: [
+            ...publicEvents,
+            { round, type: 'vote', text: msg, textAr: msgAr, textEn: msgEn },
+          ],
           publicVotes: votes,
           accusedUid: null,
           verdictVotes: {},
@@ -613,11 +689,11 @@ export function useMafiaGame() {
           eliminatedThisPhase: null,
           phase: 'NIGHT_START',
           round: round + 1,
-          phaseEndsAt: Date.now() + 3500,
+          phaseEndsAt: now + 3500,
         });
       }
     },
-    [buildGameOverPlayers]
+    [buildGameOverPlayers, loadMatchRoleMap, serverNow]
   );
 
   const startVerdict = useCallback(
@@ -627,51 +703,45 @@ export function useMafiaGame() {
       await updateDoc(firebaseClient.roomRef(curRoomId), {
         phase: 'VERDICT',
         verdictVotes: {},
-        phaseEndsAt: Date.now() + verdSec * 1000,
+        phaseEndsAt: serverNow() + verdSec * 1000,
       });
       await runBotVerdictVotes(curRoomId, curRoom, accusedUid);
     },
-    [runBotVerdictVotes]
+    [runBotVerdictVotes, serverNow]
   );
 
   const resolveVerdict = useCallback(
     async (curRoomId: string, curRoom: RoomDoc) => {
       const { matchId, round, publicPlayers, publicSettings, publicEvents, accusedUid } = curRoom;
-      const latestSnap = await getDoc(firebaseClient.roomRef(curRoomId));
+      const latestSnap = await getDocFresh(firebaseClient.roomRef(curRoomId));
       const vVotes: Record<string, 'execute' | 'pardon'> = latestSnap.exists()
         ? ((latestSnap.data() as RoomDoc).verdictVotes || {})
         : curRoom.verdictVotes || {};
 
-      let execCount = 0;
-      let pardonCount = 0;
-      Object.values(vVotes).forEach((v) => {
-        if (v === 'execute') execCount++;
-        else if (v === 'pardon') pardonCount++;
-      });
-
-      const roleMap: Record<string, RoleType> = {};
-      await Promise.all(
-        publicPlayers.map(async (p) => {
-          const ps = await getDoc(firebaseClient.privatePlayerRef(curRoomId, p.uid));
-          if (ps.exists()) roleMap[p.uid] = (ps.data() as PrivatePlayer).role;
-        })
+      const { execCount, pardonCount, executed } = tallyVerdictVotes(
+        vVotes,
+        publicPlayers,
+        accusedUid
       );
-
+      const roleMap = await loadMatchRoleMap(curRoomId, matchId, publicPlayers);
       const accused = publicPlayers.find((p) => p.uid === accusedUid);
-      const isAr = langRef.current === 'ar';
-      let elimUid: string | null = null;
-      let msg = isAr
-        ? `نال "${accused?.name || ''}" العفو وخرج من القفص (${pardonCount} عفو مقابل ${execCount} إعدام) — يُعاد التصويت بنصف المدة لحكم نهائي!`
-        : `"${accused?.name || ''}" was pardoned (${pardonCount} pardon vs ${execCount} execute) — revote starts at half duration for a final judgment!`;
+      const now = serverNow();
 
-      if (accused && execCount > pardonCount) {
+      let elimUid: string | null = null;
+      let msgAr = `نال "${accused?.name || ''}" العفو وخرج من القفص (${pardonCount} عفو مقابل ${execCount} إعدام) — يُعاد التصويت بنصف المدة لحكم نهائي!`;
+      let msgEn = `"${accused?.name || ''}" was pardoned (${pardonCount} pardon vs ${execCount} execute) — revote starts at half duration for a final judgment!`;
+
+      if (accused && executed) {
         elimUid = accused.uid;
-        msg = isAr
-          ? `نفّذت القرية حكم الإعدام في "${accused.name}" (${execCount} إعدام مقابل ${pardonCount} عفو)!`
-          : `The village executed "${accused.name}" (${execCount} execute vs ${pardonCount} pardon)!`;
+        msgAr = `نفّذت القرية حكم الإعدام في "${accused.name}" (${execCount} إعدام مقابل ${pardonCount} عفو)!`;
+        msgEn = `The village executed "${accused.name}" (${execCount} execute vs ${pardonCount} pardon)!`;
       }
 
-      const newEvents = [...publicEvents, { round, type: 'vote' as const, text: msg }];
+      const msg = langRef.current === 'ar' ? msgAr : msgEn;
+      const newEvents = [
+        ...publicEvents,
+        { round, type: 'vote' as const, text: msg, textAr: msgAr, textEn: msgEn },
+      ];
 
       if (!elimUid) {
         const halfVotingSec = Math.max(10, Math.ceil((publicSettings.votingDuration || 45) / 2));
@@ -683,7 +753,7 @@ export function useMafiaGame() {
           revote: true,
           eliminatedThisPhase: null,
           phase: 'VOTING',
-          phaseEndsAt: Date.now() + halfVotingSec * 1000,
+          phaseEndsAt: now + halfVotingSec * 1000,
         });
         await runBotVotes(curRoomId, { ...curRoom, revote: true }, true);
         return;
@@ -691,13 +761,17 @@ export function useMafiaGame() {
 
       const updatedPlayers = publicPlayers.map((p) =>
         p.uid === elimUid
-          ? { ...p, alive: false, revealedRole: publicSettings.revealOnElim ? roleMap[p.uid] : null }
+          ? {
+              ...p,
+              alive: false,
+              revealedRole: publicSettings.revealOnElim ? roleMap[p.uid] ?? null : null,
+            }
           : p
       );
       const winner = checkWinner(updatedPlayers, roleMap);
 
       if (winner) {
-        const allRevealed = await buildGameOverPlayers(curRoomId, matchId, updatedPlayers, roleMap);
+        const allRevealed = buildGameOverPlayers(updatedPlayers, roleMap);
         await updateDoc(firebaseClient.roomRef(curRoomId), {
           publicPlayers: allRevealed,
           publicEvents: newEvents,
@@ -707,6 +781,7 @@ export function useMafiaGame() {
           eliminatedThisPhase: elimUid,
           phase: 'GAME_OVER',
           winner,
+          endedAt: now,
           phaseEndsAt: null,
         });
       } else {
@@ -719,11 +794,11 @@ export function useMafiaGame() {
           eliminatedThisPhase: elimUid,
           phase: 'NIGHT_START',
           round: round + 1,
-          phaseEndsAt: Date.now() + 3500,
+          phaseEndsAt: now + 3500,
         });
       }
     },
-    [buildGameOverPlayers, runBotVotes]
+    [buildGameOverPlayers, loadMatchRoleMap, runBotVotes, serverNow]
   );
 
   const advancePhaseIfExpired = useCallback(async () => {
@@ -735,7 +810,17 @@ export function useMafiaGame() {
     const revTag = curRoom.revote ? '_revote' : '';
     const idempKey = `${matchId}_${round}_${phase}${revTag}`;
     if (advancingKeyRef.current === idempKey) return;
-    if (curRoom.resolvedKeys && curRoom.resolvedKeys[idempKey]) return;
+
+    const now = serverNow();
+    const existingClaim = curRoom.resolvedKeys?.[idempKey];
+    if (
+      existingClaim === true ||
+      (typeof existingClaim === 'number' &&
+        now - existingClaim >= -5000 &&
+        now - existingClaim < CLAIM_LEASE_MS)
+    ) {
+      return;
+    }
     advancingKeyRef.current = idempKey;
 
     const ref = firebaseClient.roomRef(curRoomId);
@@ -744,15 +829,22 @@ export function useMafiaGame() {
         const snap = await tx.get(ref);
         if (!snap.exists()) return false;
         const d = snap.data() as RoomDoc;
+        const curClaim = d.resolvedKeys?.[idempKey];
+        const txNow = serverNow();
+        const isClaimActive =
+          curClaim === true ||
+          (typeof curClaim === 'number' &&
+            txNow - curClaim >= -5000 &&
+            txNow - curClaim < CLAIM_LEASE_MS);
         if (
           d.phase !== phase ||
           d.round !== round ||
           Boolean(d.revote) !== Boolean(curRoom.revote) ||
-          (d.resolvedKeys && d.resolvedKeys[idempKey])
+          isClaimActive
         ) {
           return false;
         }
-        tx.update(ref, { [`resolvedKeys.${idempKey}`]: true });
+        tx.update(ref, { [`resolvedKeys.${idempKey}`]: serverNow() });
         return true;
       });
       if (!claimed) {
@@ -766,17 +858,19 @@ export function useMafiaGame() {
 
     const nightMs = (curRoom.publicSettings.nightDuration || 20) * 1000;
     try {
-      if (phase === 'NIGHT_START') {
-        await runBotNightActions(curRoomId, curRoom, 'NIGHT_MAFIA');
-        await updateDoc(ref, { phase: 'NIGHT_MAFIA', phaseEndsAt: Date.now() + nightMs });
-      } else if (phase === 'NIGHT_MAFIA') {
-        await runBotNightActions(curRoomId, curRoom, 'NIGHT_DOCTOR');
-        await updateDoc(ref, { phase: 'NIGHT_DOCTOR', phaseEndsAt: Date.now() + nightMs });
-      } else if (phase === 'NIGHT_DOCTOR') {
-        await runBotNightActions(curRoomId, curRoom, 'NIGHT_DETECTIVE');
-        await updateDoc(ref, { phase: 'NIGHT_DETECTIVE', phaseEndsAt: Date.now() + nightMs });
-      } else if (phase === 'NIGHT_DETECTIVE') {
-        await resolveNight(curRoomId, curRoom);
+      if (
+        phase === 'NIGHT_START' ||
+        phase === 'NIGHT_MAFIA' ||
+        phase === 'NIGHT_DOCTOR' ||
+        phase === 'NIGHT_DETECTIVE'
+      ) {
+        const nextStep = getNextNightStep(phase, curRoom.publicSettings);
+        if (nextStep === 'RESOLVE_NIGHT') {
+          await resolveNight(curRoomId, curRoom);
+        } else {
+          await runBotNightActions(curRoomId, curRoom, nextStep);
+          await updateDoc(ref, { phase: nextStep, phaseEndsAt: serverNow() + nightMs });
+        }
       } else if (phase === 'DISCUSSION') {
         await startVoting();
       } else if (phase === 'VOTING') {
@@ -789,7 +883,7 @@ export function useMafiaGame() {
         await resolveVerdict(curRoomId, curRoom);
       }
     } catch {
-      await updateDoc(ref, { [`resolvedKeys.${idempKey}`]: false }).catch(() => {});
+      await updateDoc(ref, { [`resolvedKeys.${idempKey}`]: 0 }).catch(() => {});
     } finally {
       advancingKeyRef.current = null;
     }
@@ -799,6 +893,7 @@ export function useMafiaGame() {
     resolveVerdict,
     resolveVoting,
     runBotNightActions,
+    serverNow,
     startVerdict,
     startVoting,
   ]);
@@ -806,7 +901,8 @@ export function useMafiaGame() {
   const leaveRoom = useCallback(
     async (notifyServer = true) => {
       const oldRoomId = roomIdRef.current;
-      const oldPhase = roomRef.current?.phase;
+      const oldRoom = roomRef.current;
+      const oldPhase = oldRoom?.phase;
       const myUid = uidRef.current;
 
       cleanupListeners();
@@ -836,31 +932,41 @@ export function useMafiaGame() {
       setRevealedVoteCount(0);
       revealedVoteCountRef.current = 0;
       lastPhaseKeyRef.current = '';
-      lastGavelNonceRef.current = 0;
       advancingKeyRef.current = null;
+      fastForwardKeyRef.current = '';
       updatePrefs({ lastRoomId: null });
 
-      if (notifyServer && oldRoomId && myUid && oldPhase === 'LOBBY') {
+      if (notifyServer && oldRoomId && myUid) {
         const ref = firebaseClient.roomRef(oldRoomId);
         try {
           await runTransaction(firebaseClient.db!, async (tx) => {
             const snap = await tx.get(ref);
             if (!snap.exists()) return;
             const d = snap.data() as RoomDoc;
-            if (d.phase !== 'LOBBY') return;
-            const remaining = (d.publicPlayers || []).filter((p) => p.uid !== myUid);
-            let nextHost = d.hostUid;
-            if (d.hostUid === myUid) {
-              const pMap = d.presence || {};
-              const curMyMs = pMap[myUid]?.toMillis ? pMap[myUid]!.toMillis() : null;
-              const activeHuman = remaining.find((p) => {
-                if (p.isBot) return false;
+            const pMap = d.presence || {};
+            const curMyMs = pMap[myUid]?.toMillis ? pMap[myUid]!.toMillis() : null;
+
+            const pickNextHost = (candidates: PublicPlayer[]): string => {
+              const activeHuman = candidates.find((p) => {
+                if (p.isBot || p.uid === myUid) return false;
                 const pMs = pMap[p.uid]?.toMillis ? pMap[p.uid]!.toMillis() : null;
-                return curMyMs !== null && pMs !== null && curMyMs - pMs < 35000;
+                return curMyMs !== null && pMs !== null && curMyMs - pMs < HOST_FAILOVER_TIMEOUT_MS;
               });
-              nextHost = (activeHuman || remaining.find((p) => !p.isBot))?.uid || d.hostUid;
+              const anyHuman = candidates.find((p) => !p.isBot && p.uid !== myUid);
+              return (activeHuman || anyHuman)?.uid || d.hostUid;
+            };
+
+            if (d.phase === 'LOBBY') {
+              const remaining = (d.publicPlayers || []).filter((p) => p.uid !== myUid);
+              const nextHost = d.hostUid === myUid ? pickNextHost(remaining) : d.hostUid;
+              tx.update(ref, { publicPlayers: remaining, hostUid: nextHost });
+            } else if (d.hostUid === myUid && oldPhase !== 'LOBBY') {
+              // Immediately hand over Host mid-match so the room never stalls
+              const nextHost = pickNextHost(d.publicPlayers || []);
+              if (nextHost !== d.hostUid) {
+                tx.update(ref, { hostUid: nextHost });
+              }
             }
-            tx.update(ref, { publicPlayers: remaining, hostUid: nextHost });
           });
         } catch {
           // Ignore leave cleanup errors
@@ -870,13 +976,14 @@ export function useMafiaGame() {
     [cleanupListeners, updatePrefs]
   );
 
-  // Heartbeat + Host failover
+  // Heartbeat + Server-Clock Sync + Faster Host Failover
   const heartbeat = useCallback(async () => {
     const curRoomId = roomIdRef.current;
     const myUid = uidRef.current;
     if (!curRoomId || !myUid || !navigator.onLine) return;
     const ref = firebaseClient.roomRef(curRoomId);
     try {
+      pendingPresenceSentAtRef.current = Date.now();
       await updateDoc(ref, { [`presence.${myUid}`]: serverTimestamp() });
     } catch {
       return;
@@ -890,7 +997,8 @@ export function useMafiaGame() {
       (p) => p.uid === curRoom.hostUid && !p.isBot
     );
     const hostMs = pres[curRoom.hostUid]?.toMillis ? pres[curRoom.hostUid]!.toMillis() : null;
-    const hostTimedOut = !hostExists || (myMs !== null && hostMs !== null && myMs - hostMs > 60000);
+    const hostTimedOut =
+      !hostExists || (myMs !== null && hostMs !== null && myMs - hostMs > HOST_FAILOVER_TIMEOUT_MS);
     if (!hostTimedOut) return;
 
     try {
@@ -906,13 +1014,14 @@ export function useMafiaGame() {
         );
         const curHostMs = pMap[d.hostUid]?.toMillis ? pMap[d.hostUid]!.toMillis() : null;
         const stillTimedOut =
-          !curHostExists || (curMyMs !== null && curHostMs !== null && curMyMs - curHostMs > 60000);
+          !curHostExists ||
+          (curMyMs !== null && curHostMs !== null && curMyMs - curHostMs > HOST_FAILOVER_TIMEOUT_MS);
         if (!stillTimedOut) return;
 
         const active = (d.publicPlayers || []).filter((p) => {
           if (p.isBot) return false;
           const pMs = pMap[p.uid]?.toMillis ? pMap[p.uid]!.toMillis() : null;
-          return curMyMs !== null && pMs !== null && curMyMs - pMs < 35000;
+          return curMyMs !== null && pMs !== null && curMyMs - pMs < ACTIVE_PRESENCE_WINDOW_MS;
         });
         if (active.length > 0 && active[0].uid === myUid) {
           tx.update(ref, { hostUid: myUid });
@@ -929,6 +1038,7 @@ export function useMafiaGame() {
       const upper = code.toUpperCase();
       setRoomId(upper);
       roomIdRef.current = upper;
+      lastSyncedPresenceMsRef.current = null;
 
       unsubsRef.current.room = onSnapshot(
         firebaseClient.roomRef(upper),
@@ -938,6 +1048,34 @@ export function useMafiaGame() {
             return;
           }
           const nextRoom = snap.data() as RoomDoc;
+
+          // Calibrate local clock offset against Firestore serverTimestamp
+          const myUid = uidRef.current;
+          if (!snap.metadata.hasPendingWrites && myUid) {
+            const myPresMs = nextRoom.presence?.[myUid]?.toMillis
+              ? nextRoom.presence[myUid]!.toMillis()
+              : null;
+            if (
+              myPresMs !== null &&
+              myPresMs !== lastSyncedPresenceMsRef.current &&
+              pendingPresenceSentAtRef.current !== null
+            ) {
+              const recvAt = Date.now();
+              const sentAt = pendingPresenceSentAtRef.current;
+              const rtt = Math.max(0, recvAt - sentAt);
+              if (rtt < 12000 || !hasSyncedClockRef.current) {
+                const midpoint = sentAt + rtt / 2;
+                const sample = myPresMs - midpoint;
+                serverOffsetRef.current = hasSyncedClockRef.current
+                  ? Math.round(serverOffsetRef.current * 0.6 + sample * 0.4)
+                  : Math.round(sample);
+                hasSyncedClockRef.current = true;
+              }
+              lastSyncedPresenceMsRef.current = myPresMs;
+              pendingPresenceSentAtRef.current = null;
+            }
+          }
+
           roomRef.current = nextRoom;
           setRoom(nextRoom);
           setConnStatus('connected');
@@ -949,7 +1087,6 @@ export function useMafiaGame() {
         firebaseClient.privatePlayerRef(upper, uidRef.current!),
         (snap) => {
           const nextPriv = snap.exists() ? (snap.data() as PrivatePlayer) : null;
-          myPrivateRef.current = nextPriv;
           setMyPrivate(nextPriv);
         },
         () => {}
@@ -973,18 +1110,25 @@ export function useMafiaGame() {
       );
 
       void heartbeat();
-      unsubsRef.current.presenceTimer = window.setInterval(() => void heartbeat(), 15000);
+      unsubsRef.current.presenceTimer = window.setInterval(
+        () => void heartbeat(),
+        HEARTBEAT_INTERVAL_MS
+      );
       unsubsRef.current.tickTimer = window.setInterval(() => {
         const cur = roomRef.current;
         if (!cur) return;
-        const rem = cur.phaseEndsAt ? Math.max(0, Math.ceil((cur.phaseEndsAt - Date.now()) / 1000)) : 0;
+        const now = serverNow();
+        const rem =
+          cur.phaseEndsAt && cur.phaseEndsAt > 1
+            ? Math.max(0, Math.ceil((cur.phaseEndsAt - now) / 1000))
+            : 0;
         const fmt = `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
         setCountdownText(fmt);
 
         if (cur.phase === 'VOTE_REVEAL') {
           const list = cur.voteRevealList || [];
-          const started = cur.voteRevealStartedAt || Date.now();
-          const step = Math.min(list.length, Math.floor((Date.now() - started) / 800) + 1);
+          const started = cur.voteRevealStartedAt || now;
+          const step = Math.min(list.length, Math.max(0, Math.floor((now - started) / 800) + 1));
           if (step > revealedVoteCountRef.current) {
             revealedVoteCountRef.current = step;
             setRevealedVoteCount(step);
@@ -996,17 +1140,55 @@ export function useMafiaGame() {
           audioEngine.startHeartbeat(rem <= 10);
         }
 
-        if (cur.hostUid === uidRef.current && cur.phaseEndsAt && Date.now() >= cur.phaseEndsAt) {
-          void advancePhaseIfExpired();
+        if (cur.hostUid === uidRef.current && cur.phaseEndsAt) {
+          const needsGrace =
+            cur.phase === 'NIGHT_MAFIA' ||
+            cur.phase === 'NIGHT_DOCTOR' ||
+            cur.phase === 'NIGHT_DETECTIVE' ||
+            cur.phase === 'VOTING' ||
+            cur.phase === 'VERDICT';
+          const graceMs = cur.phaseEndsAt <= 1 ? 0 : needsGrace ? INPUT_PHASE_GRACE_MS : 0;
+          if (now >= cur.phaseEndsAt + graceMs) {
+            void advancePhaseIfExpired();
+          }
         }
-      }, 500);
+      }, 400);
     },
-    [advancePhaseIfExpired, cleanupListeners, heartbeat, leaveRoom]
+    [advancePhaseIfExpired, cleanupListeners, heartbeat, leaveRoom, serverNow]
   );
 
   useEffect(() => cleanupListeners, [cleanupListeners]);
 
-  // React to room / private / actions updates (eyelids, audio, mafia sub, gavel, crime scene)
+  // Host-driven fast-forward when every alive eligible player has voted in VOTING or VERDICT
+  useEffect(() => {
+    if (!room || !roomId || !uid || room.hostUid !== uid || !room.phaseEndsAt) return;
+    const now = serverNow();
+    if (room.phaseEndsAt - now <= 2500) return;
+
+    const ffKey = `${room.matchId}_${room.round}_${room.phase}_${room.revote ? 'r' : 'n'}`;
+    if (fastForwardKeyRef.current === ffKey) return;
+
+    if (room.phase === 'VOTING') {
+      const aliveCount = room.publicPlayers.filter((p) => p.alive).length;
+      const cleanVotes = sanitizeDayVotes(room.publicVotes || {}, room.publicPlayers);
+      if (aliveCount > 0 && Object.keys(cleanVotes).length >= aliveCount) {
+        fastForwardKeyRef.current = ffKey;
+        void updateDoc(firebaseClient.roomRef(roomId), { phaseEndsAt: now + 2000 }).catch(() => {});
+      }
+    } else if (room.phase === 'VERDICT') {
+      const eligible = room.publicPlayers.filter((p) => p.alive && p.uid !== room.accusedUid);
+      const eligibleSet = new Set(eligible.map((p) => p.uid));
+      const votedEligible = Object.keys(room.verdictVotes || {}).filter((k) =>
+        eligibleSet.has(k)
+      ).length;
+      if (eligible.length > 0 && votedEligible >= eligible.length) {
+        fastForwardKeyRef.current = ffKey;
+        void updateDoc(firebaseClient.roomRef(roomId), { phaseEndsAt: now + 2000 }).catch(() => {});
+      }
+    }
+  }, [room, roomId, serverNow, uid]);
+
+  // React to room / private / actions updates (eyelids, audio, mafia sub, crime scene)
   useEffect(() => {
     if (!room || !uid) return;
     const me = room.publicPlayers.find((p) => p.uid === uid);
@@ -1016,7 +1198,7 @@ export function useMafiaGame() {
     }
 
     // Mafia silent coordination subscription
-    const isMafiaNight = room.phase === 'NIGHT_MAFIA' && myPrivate?.role === 'mafia';
+    const isMafiaNight = room.phase === 'NIGHT_MAFIA' && validPrivate?.role === 'mafia';
     const mafiaKey = isMafiaNight && roomId ? `${roomId}_${room.matchId}_${room.round}` : '';
     if (mafiaKey !== unsubsRef.current.mafiaKey) {
       unsubsRef.current.mafia?.();
@@ -1043,14 +1225,6 @@ export function useMafiaGame() {
           () => {}
         );
       }
-    }
-
-    // Silence gavel broadcast
-    if (room.gavelNonce && room.gavelNonce !== lastGavelNonceRef.current) {
-      lastGavelNonceRef.current = room.gavelNonce;
-      audioEngine.gavelSlam();
-      triggerLightning();
-      addToast(DICT[langRef.current].gavelToast, 'info');
     }
 
     const { matchId, phase, round } = room;
@@ -1087,7 +1261,12 @@ export function useMafiaGame() {
             triggerLightning();
             audioEngine.thunder();
             audioEngine.elimination();
-            setCrimeScene({ victim, announcement: room.morningAnnouncement || '' });
+            setCrimeScene({
+              victim,
+              announcement: room.morningAnnouncement || '',
+              announcementAr: room.morningAnnouncementAr || undefined,
+              announcementEn: room.morningAnnouncementEn || undefined,
+            });
           }
         }
       } else if (phase === 'VOTING') {
@@ -1113,7 +1292,7 @@ export function useMafiaGame() {
     // Eyelids & Night turn state
     const isNight = phase.startsWith('NIGHT_');
     if (isNight) {
-      const role = myPrivate?.role;
+      const role = validPrivate?.role;
       const myActionKey = `${room.matchId}_${round}_${phase}_${me.uid}`;
       const alreadyActed = !!privateActions[myActionKey];
       const wakeMafia = phase === 'NIGHT_MAFIA' && me.alive && role === 'mafia' && !alreadyActed;
@@ -1187,58 +1366,98 @@ export function useMafiaGame() {
         }, 1300);
       } else {
         setSleepState((prev) =>
-          prev.closed ? { closed: false, waking: false, glow: glowColor, roleTag: '', turnLabel: '' } : prev
+          prev.closed
+            ? { closed: false, waking: false, glow: glowColor, roleTag: '', turnLabel: '' }
+            : prev
         );
       }
     }
-  }, [addToast, leaveRoom, myPrivate, privateActions, room, roomId, triggerLightning, uid]);
+  }, [leaveRoom, privateActions, room, roomId, triggerLightning, uid, validPrivate]);
 
   // Public Game Actions
   const createRoom = useCallback(
     async (playerName: string) => {
       if (!uidRef.current) return;
-      const code = generateRoomCode();
-      const now = Date.now();
       const myUid = uidRef.current;
-      await setDoc(firebaseClient.roomRef(code), {
-        roomId: code,
-        matchId: 'm_' + now,
-        hostUid: myUid,
-        phase: 'LOBBY',
-        round: 1,
-        preset: 'classic',
-        publicSettings: { ...PRESETS.classic },
-        publicPlayers: [
-          {
-            uid: myUid,
-            name: playerName.slice(0, 18),
-            avatarId: prefsRef.current.avatarId,
-            seat: 1,
-            isBot: false,
-            alive: true,
-            ready: false,
-            revealedRole: null,
-          },
-        ],
-        presence: { [myUid]: serverTimestamp() },
-        publicEvents: [],
-        phaseEndsAt: null,
-        morningAnnouncement: null,
-        eliminatedThisPhase: null,
-        publicVotes: {},
-        accusedUid: null,
-        verdictVotes: {},
-        revote: false,
-        winner: null,
-        startedAt: null,
-        resolvedKeys: {},
-        createdAt: now,
-      });
-      updatePrefs({ playerName, lastRoomId: code });
-      subscribeRoom(code);
-      addToast(`${DICT[langRef.current].codeCopied}: ${code}`, 'success');
+      const now = serverNow();
+
+      try {
+        let claimedCode: string | null = null;
+        for (let attempt = 0; attempt < 6; attempt++) {
+          const candidate = generateRoomCode();
+          const ref = firebaseClient.roomRef(candidate);
+          pendingPresenceSentAtRef.current = Date.now();
+          const ok = await runTransaction(firebaseClient.db!, async (tx) => {
+            const snap = await tx.get(ref);
+            if (snap.exists()) return false;
+            tx.set(ref, {
+              roomId: candidate,
+              matchId: 'm_' + now,
+              hostUid: myUid,
+              phase: 'LOBBY',
+              round: 1,
+              preset: 'classic',
+              publicSettings: { ...PRESETS.classic },
+              publicPlayers: [
+                {
+                  uid: myUid,
+                  name: playerName.slice(0, 18),
+                  avatarId: prefsRef.current.avatarId,
+                  seat: 1,
+                  isBot: false,
+                  alive: true,
+                  ready: false,
+                  revealedRole: null,
+                },
+              ],
+              presence: { [myUid]: serverTimestamp() },
+              publicEvents: [],
+              phaseEndsAt: null,
+              morningAnnouncement: null,
+              morningAnnouncementAr: null,
+              morningAnnouncementEn: null,
+              eliminatedThisPhase: null,
+              publicVotes: {},
+              accusedUid: null,
+              verdictVotes: {},
+              revote: false,
+              winner: null,
+              startedAt: null,
+              endedAt: null,
+              resolvedKeys: {},
+              createdAt: now,
+            });
+            return true;
+          });
+          if (ok) {
+            claimedCode = candidate;
+            break;
+          }
+        }
+
+        if (!claimedCode) {
+          addToast(
+            langRef.current === 'ar'
+              ? 'تعذر إنشاء غرفة، حاول مرة أخرى'
+              : 'Could not allocate room code, please retry',
+            'error'
+          );
+          return;
+        }
+
+        updatePrefs({ playerName, lastRoomId: claimedCode });
+        subscribeRoom(claimedCode);
+        addToast(`${DICT[langRef.current].codeCopied}: ${claimedCode}`, 'success');
+      } catch {
+        addToast(
+          langRef.current === 'ar'
+            ? 'تعذر الاتصال بالسيرفر، تأكد من الإنترنت وحاول مجدداً'
+            : 'Connection failed. Check your network and try again.',
+          'error'
+        );
+      }
     },
-    [addToast, subscribeRoom, updatePrefs]
+    [addToast, serverNow, subscribeRoom, updatePrefs]
   );
 
   const joinRoom = useCallback(
@@ -1247,65 +1466,79 @@ export function useMafiaGame() {
       const code = codeRaw.trim().toUpperCase();
       const ref = firebaseClient.roomRef(code);
       const myUid = uidRef.current;
-      const status = await runTransaction(firebaseClient.db!, async (tx) => {
-        const snap = await tx.get(ref);
-        if (!snap.exists()) return 'NOT_FOUND';
-        const data = snap.data() as RoomDoc;
-        const players = Array.isArray(data.publicPlayers) ? data.publicPlayers : [];
-        if (players.find((p) => p.uid === myUid)) {
-          tx.update(ref, { [`presence.${myUid}`]: serverTimestamp() });
-          return 'OK';
-        }
-        if (data.phase !== 'LOBBY') return 'STARTED';
-        if (players.length >= 12) return 'FULL';
-        const nextSeat = Math.max(0, ...players.map((p) => p.seat || 0)) + 1;
-        tx.update(ref, {
-          publicPlayers: [
-            ...players,
-            {
-              uid: myUid,
-              name: playerName.slice(0, 18),
-              avatarId: prefsRef.current.avatarId,
-              seat: nextSeat,
-              isBot: false,
-              alive: true,
-              ready: false,
-              revealedRole: null,
-            },
-          ],
-          [`presence.${myUid}`]: serverTimestamp(),
-        });
-        return 'OK';
-      });
 
-      const isAr = langRef.current === 'ar';
-      if (status === 'NOT_FOUND') {
-        addToast(isAr ? 'الغرفة غير موجودة' : 'Room not found', 'error');
-        return;
+      try {
+        pendingPresenceSentAtRef.current = Date.now();
+        const status = await runTransaction(firebaseClient.db!, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) return 'NOT_FOUND';
+          const data = snap.data() as RoomDoc;
+          const players = Array.isArray(data.publicPlayers) ? data.publicPlayers : [];
+          if (players.find((p) => p.uid === myUid)) {
+            tx.update(ref, { [`presence.${myUid}`]: serverTimestamp() });
+            return 'OK';
+          }
+          if (data.phase !== 'LOBBY') return 'STARTED';
+          if (players.length >= 12) return 'FULL';
+          const nextSeat = Math.max(0, ...players.map((p) => p.seat || 0)) + 1;
+          tx.update(ref, {
+            publicPlayers: [
+              ...players,
+              {
+                uid: myUid,
+                name: playerName.slice(0, 18),
+                avatarId: prefsRef.current.avatarId,
+                seat: nextSeat,
+                isBot: false,
+                alive: true,
+                ready: false,
+                revealedRole: null,
+              },
+            ],
+            [`presence.${myUid}`]: serverTimestamp(),
+          });
+          return 'OK';
+        });
+
+        const isAr = langRef.current === 'ar';
+        if (status === 'NOT_FOUND') {
+          addToast(isAr ? 'الغرفة غير موجودة' : 'Room not found', 'error');
+          return;
+        }
+        if (status === 'STARTED') {
+          addToast(isAr ? 'اللعبة بدأت بالفعل' : 'Match already started', 'error');
+          return;
+        }
+        if (status === 'FULL') {
+          addToast(isAr ? 'الغرفة ممتلئة' : 'Room is full', 'error');
+          return;
+        }
+        updatePrefs({ playerName, lastRoomId: code });
+        subscribeRoom(code);
+      } catch {
+        addToast(
+          langRef.current === 'ar'
+            ? 'تعذر دخول الغرفة، تحقق من الاتصال وحاول مجدداً'
+            : 'Could not join room. Check your connection and try again.',
+          'error'
+        );
       }
-      if (status === 'STARTED') {
-        addToast(isAr ? 'اللعبة بدأت بالفعل' : 'Match already started', 'error');
-        return;
-      }
-      if (status === 'FULL') {
-        addToast(isAr ? 'الغرفة ممتلئة' : 'Room is full', 'error');
-        return;
-      }
-      updatePrefs({ playerName, lastRoomId: code });
-      subscribeRoom(code);
     },
     [addToast, subscribeRoom, updatePrefs]
   );
 
-  const updateSettings = useCallback(async (patch: Partial<RoomSettings>, preset: PresetKey = 'custom') => {
-    const curRoom = roomRef.current;
-    const curRoomId = roomIdRef.current;
-    if (!curRoom || !curRoomId || curRoom.hostUid !== uidRef.current) return;
-    await updateDoc(firebaseClient.roomRef(curRoomId), {
-      preset,
-      publicSettings: { ...curRoom.publicSettings, ...patch },
-    });
-  }, []);
+  const updateSettings = useCallback(
+    async (patch: Partial<RoomSettings>, preset: PresetKey = 'custom') => {
+      const curRoom = roomRef.current;
+      const curRoomId = roomIdRef.current;
+      if (!curRoom || !curRoomId || curRoom.hostUid !== uidRef.current) return;
+      await updateDoc(firebaseClient.roomRef(curRoomId), {
+        preset,
+        publicSettings: { ...curRoom.publicSettings, ...patch },
+      });
+    },
+    []
+  );
 
   const addBot = useCallback(async () => {
     const curRoom = roomRef.current;
@@ -1357,14 +1590,18 @@ export function useMafiaGame() {
       if (!snap.exists()) return;
       const d = snap.data() as RoomDoc;
       if (d.hostUid !== uidRef.current) return;
-      tx.update(ref, { publicPlayers: (d.publicPlayers || []).filter((p) => p.uid !== targetUid) });
+      tx.update(ref, {
+        publicPlayers: (d.publicPlayers || []).filter((p) => p.uid !== targetUid),
+      });
     });
   }, []);
 
   const transferHost = useCallback(async (targetUid: string) => {
     const curRoom = roomRef.current;
     const curRoomId = roomIdRef.current;
-    if (!curRoom || !curRoomId || curRoom.hostUid !== uidRef.current || targetUid === uidRef.current) return;
+    if (!curRoom || !curRoomId || curRoom.hostUid !== uidRef.current || targetUid === uidRef.current) {
+      return;
+    }
     await updateDoc(firebaseClient.roomRef(curRoomId), { hostUid: targetUid });
   }, []);
 
@@ -1373,68 +1610,85 @@ export function useMafiaGame() {
     const curRoomId = roomIdRef.current;
     if (!curRoom || !curRoomId || curRoom.hostUid !== uidRef.current) return;
     const ref = firebaseClient.roomRef(curRoomId);
-    const prep = await runTransaction(firebaseClient.db!, async (tx) => {
-      const snap = await tx.get(ref);
-      if (!snap.exists()) return { ok: false as const, reason: 'Room not found' };
-      const d = snap.data() as RoomDoc;
-      if (d.hostUid !== uidRef.current || (d.phase !== 'LOBBY' && d.phase !== 'GAME_OVER')) {
-        return { ok: false as const, reason: '' };
-      }
-      const s = d.publicSettings || curRoom.publicSettings;
-      const rawPlayers = Array.isArray(d.publicPlayers) ? d.publicPlayers : [];
-      const check = validateLobby(rawPlayers, s, langRef.current);
-      if (!check.ok) return { ok: false as const, reason: check.reason };
+    const now = serverNow();
 
-      const players = rawPlayers.map((p, i) => ({
-        ...p,
-        seat: i + 1,
-        alive: true,
-        ready: p.isBot,
-        revealedRole: null,
-        killedByName: null,
-      }));
-      const pool = shuffleRoles(players.length, s);
-      const matchId = 'm_' + Date.now();
-      const mafiaUids = players.filter((_, idx) => pool[idx] === 'mafia').map((p) => p.uid);
+    try {
+      const prep = await runTransaction(firebaseClient.db!, async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists()) return { ok: false as const, reason: 'Room not found' };
+        const d = snap.data() as RoomDoc;
+        if (d.hostUid !== uidRef.current || (d.phase !== 'LOBBY' && d.phase !== 'GAME_OVER')) {
+          return { ok: false as const, reason: '' };
+        }
+        const s = d.publicSettings || curRoom.publicSettings;
+        const rawPlayers = Array.isArray(d.publicPlayers) ? d.publicPlayers : [];
+        const check = validateLobby(rawPlayers, s, langRef.current);
+        if (!check.ok) return { ok: false as const, reason: check.reason };
 
-      tx.update(ref, {
-        matchId,
-        phase: 'ROLE_REVEAL',
-        round: 1,
-        publicPlayers: players,
-        publicEvents: [],
-        publicVotes: {},
-        accusedUid: null,
-        verdictVotes: {},
-        revote: false,
-        morningAnnouncement: null,
-        eliminatedThisPhase: null,
-        winner: null,
-        startedAt: Date.now(),
-        phaseEndsAt: null,
-        resolvedKeys: {},
+        const players = rawPlayers.map((p, i) => ({
+          ...p,
+          seat: i + 1,
+          alive: true,
+          ready: p.isBot,
+          revealedRole: null,
+          killedByName: null,
+        }));
+        const pool = shuffleRoles(players.length, s);
+        const matchId = 'm_' + now + '_' + Math.floor(Math.random() * 1000);
+        const mafiaUids = players.filter((_, idx) => pool[idx] === 'mafia').map((p) => p.uid);
+
+        // Atomically write room state AND every player's private role together
+        tx.update(ref, {
+          matchId,
+          phase: 'ROLE_REVEAL',
+          round: 1,
+          publicPlayers: players,
+          publicEvents: [],
+          publicVotes: {},
+          accusedUid: null,
+          verdictVotes: {},
+          revote: false,
+          readyToVoteUids: [],
+          morningAnnouncement: null,
+          morningAnnouncementAr: null,
+          morningAnnouncementEn: null,
+          eliminatedThisPhase: null,
+          winner: null,
+          startedAt: now,
+          endedAt: null,
+          phaseEndsAt: null,
+          resolvedKeys: {},
+        });
+
+        players.forEach((p, idx) => {
+          tx.set(firebaseClient.privatePlayerRef(curRoomId, p.uid), {
+            matchId,
+            role: pool[idx],
+            teammates: pool[idx] === 'mafia' ? mafiaUids.filter((id) => id !== p.uid) : [],
+            detectiveHistory: [],
+          });
+        });
+
+        return { ok: true as const };
       });
-      return { ok: true as const, players, pool, matchId, mafiaUids };
-    });
 
-    if (!prep.ok) {
-      if (prep.reason) addToast(prep.reason, 'error');
-      return;
+      if (!prep.ok) {
+        if (prep.reason) addToast(prep.reason, 'error');
+        return;
+      }
+
+      fastForwardKeyRef.current = '';
+      setPrivateActions({});
+      privateActionsRef.current = {};
+    } catch {
+      addToast(
+        langRef.current === 'ar'
+          ? 'تعذر بدء الجولة، حاول مرة أخرى'
+          : 'Failed to start match, please try again',
+        'error'
+      );
     }
-
-    setPrivateActions({});
-    privateActionsRef.current = {};
-    await Promise.all(
-      prep.players.map((p, idx) =>
-        setDoc(firebaseClient.privatePlayerRef(curRoomId, p.uid), {
-          matchId: prep.matchId,
-          role: prep.pool[idx],
-          teammates: prep.pool[idx] === 'mafia' ? prep.mafiaUids.filter((id) => id !== p.uid) : [],
-          detectiveHistory: [],
-        })
-      )
-    );
-  }, [addToast]);
+  }, [addToast, serverNow]);
 
   const markReady = useCallback(async () => {
     const curRoomId = roomIdRef.current;
@@ -1446,7 +1700,9 @@ export function useMafiaGame() {
       if (!snap.exists()) return;
       const d = snap.data() as RoomDoc;
       tx.update(ref, {
-        publicPlayers: (d.publicPlayers || []).map((p) => (p.uid === myUid ? { ...p, ready: true } : p)),
+        publicPlayers: (d.publicPlayers || []).map((p) =>
+          p.uid === myUid ? { ...p, ready: true } : p
+        ),
       });
     });
   }, []);
@@ -1454,12 +1710,14 @@ export function useMafiaGame() {
   const startNightPhase = useCallback(async () => {
     const curRoom = roomRef.current;
     const curRoomId = roomIdRef.current;
-    if (!curRoom || !curRoomId || curRoom.hostUid !== uidRef.current || curRoom.phase !== 'ROLE_REVEAL') return;
+    if (!curRoom || !curRoomId || curRoom.hostUid !== uidRef.current || curRoom.phase !== 'ROLE_REVEAL') {
+      return;
+    }
     await updateDoc(firebaseClient.roomRef(curRoomId), {
       phase: 'NIGHT_START',
-      phaseEndsAt: Date.now() + 3500,
+      phaseEndsAt: serverNow() + 3500,
     });
-  }, []);
+  }, [serverNow]);
 
   const submitNightAction = useCallback(
     async (targetUid: string) => {
@@ -1483,10 +1741,33 @@ export function useMafiaGame() {
         addToast(DICT[langRef.current].detectiveFirstNightBlocked, 'error');
         return;
       }
+      if (targetUid !== 'skip') {
+        const target = curRoom.publicPlayers.find((p) => p.uid === targetUid);
+        if (!target || !target.alive) return;
+        if (
+          phase === 'NIGHT_MAFIA' &&
+          (targetUid === me.uid || (priv.teammates || []).includes(targetUid))
+        ) {
+          return;
+        }
+        if (phase === 'NIGHT_DOCTOR' && !curRoom.publicSettings.docSelf && targetUid === me.uid) {
+          return;
+        }
+        if (phase === 'NIGHT_DETECTIVE' && targetUid === me.uid) {
+          return;
+        }
+      }
 
       const key = `${matchId}_${round}_${phase}_${me.uid}`;
       if (privateActionsRef.current[key]) return;
-      const action: PrivateAction = { matchId, round, phase, uid: me.uid, targetUid, createdAt: Date.now() };
+      const action: PrivateAction = {
+        matchId,
+        round,
+        phase,
+        uid: me.uid,
+        targetUid,
+        createdAt: serverNow(),
+      };
       setPrivateActions((prev) => {
         const next = { ...prev, [key]: action };
         privateActionsRef.current = next;
@@ -1503,25 +1784,52 @@ export function useMafiaGame() {
           return next;
         });
         addToast(
-          langRef.current === 'ar' ? 'تعذر حفظ الاختيار، حاول مرة أخرى' : 'Failed to save action, try again',
+          langRef.current === 'ar'
+            ? 'تعذر حفظ الاختيار، حاول مرة أخرى'
+            : 'Failed to save action, try again',
           'error'
         );
         return;
       }
 
       if (phase === 'NIGHT_DETECTIVE' && role === 'detective' && targetUid !== 'skip') {
-        const targetPriv = await getDoc(firebaseClient.privatePlayerRef(curRoomId, targetUid));
-        const isMafia = targetPriv.exists() && (targetPriv.data() as PrivatePlayer).role === 'mafia';
-        const tp = curRoom.publicPlayers.find((p) => p.uid === targetUid);
-        const history = [...(priv.detectiveHistory || []), { round, targetUid, targetName: tp?.name || '', isMafia }];
-        await updateDoc(firebaseClient.privatePlayerRef(curRoomId, me.uid), { detectiveHistory: history });
+        try {
+          const targetPriv = await getDocFresh(
+            firebaseClient.privatePlayerRef(curRoomId, targetUid)
+          );
+          const targetData = targetPriv.exists() ? (targetPriv.data() as PrivatePlayer) : null;
+          const isMafia = Boolean(
+            targetData &&
+              (!targetData.matchId || targetData.matchId === matchId) &&
+              targetData.role === 'mafia'
+          );
+          const tp = curRoom.publicPlayers.find((p) => p.uid === targetUid);
+          const targetName = tp?.name || '';
+          const history = [
+            ...(priv.detectiveHistory || []),
+            { round, targetUid, targetName, isMafia },
+          ];
+          await updateDoc(firebaseClient.privatePlayerRef(curRoomId, me.uid), {
+            detectiveHistory: history,
+          });
+          const curDict = DICT[langRef.current];
+          audioEngine.confirm();
+          setSelectedTarget(null);
+          addToast(
+            `${targetName}: ${isMafia ? curDict.isMafia : curDict.isInnocent}`,
+            isMafia ? 'error' : 'success'
+          );
+          return;
+        } catch {
+          // Fall through to generic confirmation if phase flipped mid-read
+        }
       }
 
       audioEngine.confirm();
       setSelectedTarget(null);
       addToast(DICT[langRef.current].actionLocked, 'success');
     },
-    [addToast]
+    [addToast, serverNow]
   );
 
   const submitVote = useCallback(
@@ -1530,26 +1838,41 @@ export function useMafiaGame() {
       const curRoomId = roomIdRef.current;
       const myUid = uidRef.current;
       const me = curRoom?.publicPlayers.find((p) => p.uid === myUid);
-      if (!curRoom || !curRoomId || !me || !me.alive) return;
+      if (!curRoom || !curRoomId || !me || !me.alive || curRoom.phase !== 'VOTING') return;
+
+      if (targetUid !== 'skip') {
+        const target = curRoom.publicPlayers.find((p) => p.uid === targetUid);
+        if (!target || !target.alive || target.uid === me.uid) return;
+      }
 
       const { matchId, round, phase } = curRoom;
       const isRevote = !!curRoom.revote;
       const key = `${matchId}_${round}_${phase}_${isRevote ? 'revote_' : ''}${me.uid}`;
-      await setDoc(firebaseClient.privateActionRef(curRoomId, key), {
-        matchId,
-        round,
-        phase,
-        isRevote,
-        uid: me.uid,
-        targetUid,
-        createdAt: Date.now(),
-      });
-      await updateDoc(firebaseClient.roomRef(curRoomId), { [`publicVotes.${me.uid}`]: targetUid });
-      audioEngine.confirm();
-      setSelectedTarget(null);
-      addToast(DICT[langRef.current].voteSubmitted, 'success');
+
+      try {
+        await setDoc(firebaseClient.privateActionRef(curRoomId, key), {
+          matchId,
+          round,
+          phase,
+          isRevote,
+          uid: me.uid,
+          targetUid,
+          createdAt: serverNow(),
+        });
+        await updateDoc(firebaseClient.roomRef(curRoomId), { [`publicVotes.${me.uid}`]: targetUid });
+        audioEngine.confirm();
+        setSelectedTarget(null);
+        addToast(DICT[langRef.current].voteSubmitted, 'success');
+      } catch {
+        addToast(
+          langRef.current === 'ar'
+            ? 'تعذر تسجيل صوتك، حاول مجدداً'
+            : 'Failed to submit vote, try again',
+          'error'
+        );
+      }
     },
-    [addToast]
+    [addToast, serverNow]
   );
 
   const submitVerdict = useCallback(
@@ -1558,13 +1881,29 @@ export function useMafiaGame() {
       const curRoomId = roomIdRef.current;
       const myUid = uidRef.current;
       const me = curRoom?.publicPlayers.find((p) => p.uid === myUid);
-      if (!curRoom || !curRoomId || !me || !me.alive || curRoom.phase !== 'VERDICT' || me.uid === curRoom.accusedUid) {
+      if (
+        !curRoom ||
+        !curRoomId ||
+        !me ||
+        !me.alive ||
+        curRoom.phase !== 'VERDICT' ||
+        me.uid === curRoom.accusedUid
+      ) {
         return;
       }
-      await updateDoc(firebaseClient.roomRef(curRoomId), { [`verdictVotes.${me.uid}`]: choice });
-      if (choice === 'execute') audioEngine.heavyThud();
-      else audioEngine.confirm();
-      addToast(DICT[langRef.current].verdictSubmitted, 'success');
+      try {
+        await updateDoc(firebaseClient.roomRef(curRoomId), { [`verdictVotes.${me.uid}`]: choice });
+        if (choice === 'execute') audioEngine.heavyThud();
+        else audioEngine.confirm();
+        addToast(DICT[langRef.current].verdictSubmitted, 'success');
+      } catch {
+        addToast(
+          langRef.current === 'ar'
+            ? 'تعذر تسجيل الحكم، حاول مجدداً'
+            : 'Failed to submit verdict, try again',
+          'error'
+        );
+      }
     },
     [addToast]
   );
@@ -1572,11 +1911,15 @@ export function useMafiaGame() {
   const extendDiscussion = useCallback(async () => {
     const curRoom = roomRef.current;
     const curRoomId = roomIdRef.current;
-    if (!curRoom || !curRoomId || curRoom.hostUid !== uidRef.current || curRoom.phase !== 'DISCUSSION') return;
+    if (!curRoom || !curRoomId || curRoom.hostUid !== uidRef.current || curRoom.phase !== 'DISCUSSION') {
+      return;
+    }
+    const base =
+      curRoom.phaseEndsAt && curRoom.phaseEndsAt > 1 ? curRoom.phaseEndsAt : serverNow();
     await updateDoc(firebaseClient.roomRef(curRoomId), {
-      phaseEndsAt: (curRoom.phaseEndsAt || Date.now()) + 30000,
+      phaseEndsAt: base + 30000,
     });
-  }, []);
+  }, [serverNow]);
 
   const skipDefenseToVerdict = useCallback(async () => {
     const curRoom = roomRef.current;
@@ -1591,35 +1934,32 @@ export function useMafiaGame() {
     const me = curRoom?.publicPlayers.find((p) => p.uid === myUid);
     if (!curRoom || !curRoomId || !me || !me.alive || curRoom.phase !== 'DISCUSSION') return;
     const ref = firebaseClient.roomRef(curRoomId);
-    await runTransaction(firebaseClient.db!, async (tx) => {
-      const snap = await tx.get(ref);
-      if (!snap.exists()) return;
-      const d = snap.data() as RoomDoc;
-      if (d.phase !== 'DISCUSSION') return;
-      const list = Array.isArray(d.readyToVoteUids) ? d.readyToVoteUids : [];
-      if (list.includes(me.uid)) return;
-      const next = [...list, me.uid];
-      const aliveHumans = (d.publicPlayers || []).filter((p) => p.alive && !p.isBot).length;
-      const needed = Math.floor(aliveHumans / 2) + 1;
-      const patch: { readyToVoteUids: string[]; phaseEndsAt?: number } = {
-        readyToVoteUids: next,
-      };
-      if (next.length >= needed) patch.phaseEndsAt = Date.now();
-      tx.update(ref, patch);
-    });
-    audioEngine.confirm();
-  }, []);
-
-  const ringGavel = useCallback(async () => {
-    const curRoom = roomRef.current;
-    const curRoomId = roomIdRef.current;
-    if (!curRoom || !curRoomId || curRoom.hostUid !== uidRef.current) return;
-    if (curRoom.gavelRound === curRoom.round) return;
-    await updateDoc(firebaseClient.roomRef(curRoomId), {
-      gavelRound: curRoom.round,
-      gavelNonce: Date.now(),
-    });
-  }, []);
+    try {
+      await runTransaction(firebaseClient.db!, async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists()) return;
+        const d = snap.data() as RoomDoc;
+        if (d.phase !== 'DISCUSSION') return;
+        const list = Array.isArray(d.readyToVoteUids) ? d.readyToVoteUids : [];
+        if (list.includes(me.uid)) return;
+        const next = [...list, me.uid];
+        const aliveHumans = (d.publicPlayers || []).filter((p) => p.alive && !p.isBot).length;
+        const needed = Math.floor(aliveHumans / 2) + 1;
+        const patch: { readyToVoteUids: string[]; phaseEndsAt?: number } = {
+          readyToVoteUids: next,
+        };
+        // Clock-independent immediate expiry signal so Host advances right away
+        if (next.length >= needed) patch.phaseEndsAt = 1;
+        tx.update(ref, patch);
+      });
+      audioEngine.confirm();
+    } catch {
+      addToast(
+        langRef.current === 'ar' ? 'تعذر تحديث الحالة، حاول مجدداً' : 'Could not update status',
+        'error'
+      );
+    }
+  }, [addToast]);
 
   const returnToLobby = useCallback(async () => {
     const curRoom = roomRef.current;
@@ -1641,9 +1981,13 @@ export function useMafiaGame() {
       accusedUid: null,
       verdictVotes: {},
       revote: false,
+      readyToVoteUids: [],
       winner: null,
       morningAnnouncement: null,
+      morningAnnouncementAr: null,
+      morningAnnouncementEn: null,
       eliminatedThisPhase: null,
+      endedAt: null,
       phaseEndsAt: null,
     });
   }, []);
@@ -1652,19 +1996,8 @@ export function useMafiaGame() {
     const curRoom = roomRef.current;
     const curRoomId = roomIdRef.current;
     if (!curRoom || !curRoomId || curRoom.hostUid !== uidRef.current) return {};
-    const roleMap: Record<string, RoleType> = {};
-    await Promise.all(
-      (curRoom.publicPlayers || []).map(async (p) => {
-        try {
-          const ps = await getDoc(firebaseClient.privatePlayerRef(curRoomId, p.uid));
-          if (ps.exists()) roleMap[p.uid] = (ps.data() as PrivatePlayer).role;
-        } catch {
-          // Ignore individual read error
-        }
-      })
-    );
-    return roleMap;
-  }, []);
+    return loadMatchRoleMap(curRoomId, curRoom.matchId, curRoom.publicPlayers || []);
+  }, [loadMatchRoleMap]);
 
   const me = room && uid ? room.publicPlayers.find((p) => p.uid === uid) || null : null;
   const isHost = Boolean(room && uid && room.hostUid === uid);
@@ -1683,7 +2016,7 @@ export function useMafiaGame() {
     room,
     me,
     isHost,
-    myPrivate,
+    myPrivate: validPrivate,
     privateActions,
     mafiaActions,
     selectedTarget,
@@ -1717,7 +2050,6 @@ export function useMafiaGame() {
       startVoting,
       skipDefenseToVerdict,
       toggleReadyToVote,
-      ringGavel,
       returnToLobby,
       fetchAllHostRoles,
     },

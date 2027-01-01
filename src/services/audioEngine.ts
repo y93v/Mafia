@@ -459,14 +459,6 @@ class HorrorAudioEngine {
     this.tone(62, 0.22, 'triangle', 0.16, 0.02);
   }
 
-  gavelSlam() {
-    if (!this.ctx || this.prefs.muted) return;
-    this.tone(58, 0.55, 'sine', 0.45, 0);
-    this.tone(125, 0.18, 'square', 0.18, 0);
-    this.tone(420, 0.28, 'triangle', 0.12, 0.02);
-    this.tone(860, 0.45, 'sine', 0.08, 0.03);
-  }
-
   private randomCreepySting() {
     if (Math.random() < 0.5) this.doorCreak();
     else this.playMusicBoxNote(830.61, 0.08);

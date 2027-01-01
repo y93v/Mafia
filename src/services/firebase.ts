@@ -44,16 +44,23 @@ class FirebaseClient {
       this.db = getFirestore(this.app);
     }
     if (!this.user) {
-      await signInAnonymously(this.auth!);
-      await new Promise<void>((resolve) => {
-        const unsub = onAuthStateChanged(this.auth!, (u) => {
-          if (u) {
-            this.user = u;
-            unsub();
-            resolve();
-          }
+      await this.auth!.authStateReady();
+      if (!this.auth!.currentUser) {
+        await signInAnonymously(this.auth!);
+      }
+      if (this.auth!.currentUser) {
+        this.user = this.auth!.currentUser;
+      } else {
+        await new Promise<void>((resolve) => {
+          const unsub = onAuthStateChanged(this.auth!, (u) => {
+            if (u) {
+              this.user = u;
+              unsub();
+              resolve();
+            }
+          });
         });
-      });
+      }
     }
     return this.user!;
   }
