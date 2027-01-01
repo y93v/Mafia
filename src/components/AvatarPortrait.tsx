@@ -25,7 +25,7 @@ export function AvatarPortrait({
         loading="lazy"
         decoding="async"
         alt=""
-        className={`w-full h-full object-cover object-top ${
+        className={`w-full h-full object-cover object-center ${
           !alive ? 'grayscale contrast-125 opacity-55' : ''
         }`}
       />

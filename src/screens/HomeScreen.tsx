@@ -163,7 +163,7 @@ export function HomeScreen({
                   {t.selectedVessel}
                 </div>
                 <div className="text-lg sm:text-xl font-black text-[#F7F2E9] tracking-tight truncate">
-                  {lang === 'ar' ? curAv.ar : curAv.en}
+                  {name.trim() || (lang === 'ar' ? 'اختر صورتك' : 'Pick your photo')}
                 </div>
                 <div className="inline-flex items-center gap-1.5 text-[11px] text-[#94898C] mt-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#3A8F5C]" />
@@ -237,7 +237,7 @@ export function HomeScreen({
           </div>
         </div>
 
-        {/* 12 Painted Portrait Cards */}
+        {/* 12 Avatar Photos (no names, pure photo selection) */}
         <div className="lg:col-span-7 horror-panel rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
             <div>
@@ -250,32 +250,25 @@ export function HomeScreen({
           </div>
 
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3">
-            {HORROR_AVATARS.map((av) => {
+            {HORROR_AVATARS.map((av, idx) => {
               const selected = prefs.avatarId === av.id;
-              const label = lang === 'ar' ? av.ar : av.en;
               return (
                 <button
                   key={av.id}
                   type="button"
-                  title={label}
+                  aria-label={lang === 'ar' ? `اختيار الصورة ${idx + 1}` : `Select photo ${idx + 1}`}
                   aria-pressed={selected}
                   onClick={() => selectAvatar(av.id)}
-                  className={`avatar-tile aspect-[4/4.5] flex flex-col justify-end text-center ${
-                    selected ? 'is-selected' : ''
-                  }`}
+                  className={`avatar-tile aspect-square block ${selected ? 'is-selected' : ''}`}
                 >
                   <div className="absolute inset-0">
                     <AvatarPortrait avatarId={av.id} square className="w-full h-full" />
                   </div>
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#060204] via-[#060204]/25 to-transparent pointer-events-none" />
                   {selected && (
                     <span className="avatar-tile-check" aria-hidden="true">
                       <Check className="w-3 h-3" strokeWidth={3.2} />
                     </span>
                   )}
-                  <span className="relative z-[2] px-2 pb-2 pt-4 text-[11px] sm:text-xs font-extrabold text-[#F4EFE6] drop-shadow-[0_1px_6px_rgba(0,0,0,0.95)] leading-tight line-clamp-1 w-full">
-                    {label}
-                  </span>
                 </button>
               );
             })}

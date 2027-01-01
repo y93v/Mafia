@@ -88,7 +88,7 @@ export const BOT_NAMES_EN = [
 ];
 
 export function avatarAssetPath(id: AvatarId): string {
-  return `./assets/av-${id}.jpg`;
+  return `./assets/av-${id}.jpg?v=2`;
 }
 
 export function roleAssetPath(role: string): string {
